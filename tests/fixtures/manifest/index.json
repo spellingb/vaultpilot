@@ -1,0 +1,26 @@
+{
+ "Response": {
+  "version": "fixture.26.10.13.2000-1-bnet.66137",
+  "jsonWorldComponentContentPaths": {
+   "en": {
+    "DestinyInventoryItemLiteDefinition": "/common/destiny2_content/json/en/DestinyInventoryItemLiteDefinition-fixture.json",
+    "DestinyInventoryBucketDefinition": "/common/destiny2_content/json/en/DestinyInventoryBucketDefinition-fixture.json",
+    "DestinyClassDefinition": "/common/destiny2_content/json/en/DestinyClassDefinition-fixture.json",
+    "DestinyRaceDefinition": "/common/destiny2_content/json/en/DestinyRaceDefinition-fixture.json",
+    "DestinyDamageTypeDefinition": "/common/destiny2_content/json/en/DestinyDamageTypeDefinition-fixture.json",
+    "DestinyStatDefinition": "/common/destiny2_content/json/en/DestinyStatDefinition-fixture.json",
+    "DestinyObjectiveDefinition": "/common/destiny2_content/json/en/DestinyObjectiveDefinition-fixture.json",
+    "DestinyRecordDefinition": "/common/destiny2_content/json/en/DestinyRecordDefinition-fixture.json",
+    "DestinyPresentationNodeDefinition": "/common/destiny2_content/json/en/DestinyPresentationNodeDefinition-fixture.json",
+    "DestinyMilestoneDefinition": "/common/destiny2_content/json/en/DestinyMilestoneDefinition-fixture.json",
+    "DestinyActivityDefinition": "/common/destiny2_content/json/en/DestinyActivityDefinition-fixture.json",
+    "DestinySeasonDefinition": "/common/destiny2_content/json/en/DestinySeasonDefinition-fixture.json"
+   }
+  }
+ },
+ "ErrorCode": 1,
+ "ThrottleSeconds": 0,
+ "ErrorStatus": "Success",
+ "Message": "Ok",
+ "MessageData": {}
+}

@@ -1,0 +1,615 @@
+"""Raw Bungie JSON -> compact domain models.
+
+Everything here is a pure function of (a ``GetProfile`` response, definitions),
+so it is tested against fixtures with no network. Bungie's payloads are large,
+sparse and hash-keyed; these functions resolve hashes to names through the
+manifest and keep only what an assistant needs to reason about an account.
+
+Missing or unknown data is surfaced explicitly (e.g. ``"Unknown item #123"``)
+rather than silently dropped, and nothing here mutates its inputs.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from typing import Any, Protocol
+
+from .bungie import manifest as mf
+from .domain import (
+    AccountRef,
+    CharacterSummary,
+    CurrencyBalance,
+    InventoryItem,
+    ItemSnapshot,
+    Milestone,
+    MilestoneActivity,
+    ObjectiveProgress,
+    ProfileSummary,
+    Quest,
+    SealProgress,
+    Triumph,
+    TriumphSnapshot,
+)
+from .envelope import AuthError, UpstreamError
+
+# --- Bungie enums / well-known hashes ---------------------------------------
+
+MEMBERSHIP_TYPES = {1: "xbox", 2: "playstation", 3: "steam", 5: "stadia", 6: "epic", 254: "bungie"}
+CLASS_TYPES = {0: "titan", 1: "hunter", 2: "warlock"}
+ITEM_TYPES = {
+    1: "currency", 2: "armor", 3: "weapon", 7: "message", 8: "engram", 9: "consumable",
+    10: "material", 11: "mission_reward", 12: "quest", 13: "quest", 14: "emblem", 15: "quest",
+    16: "subclass", 17: "clan_banner", 18: "aura", 19: "mod", 21: "ship", 22: "vehicle",
+    23: "emote", 24: "ghost", 25: "package", 26: "bounty", 27: "wrapper",
+    28: "seasonal_artifact", 29: "finisher", 30: "pattern",
+}
+MILESTONE_CADENCE = {1: "one_time", 2: "one_time", 3: "weekly", 4: "daily", 5: "special"}
+
+BUCKET_VAULT = 138197802  # "General" — the account vault
+BUCKET_POSTMASTER = 215593132  # "Lost Items"
+BUCKET_QUESTS = 1345459588
+BUCKET_CONSUMABLES = 1469714392
+
+# DestinyItemComponent.state (ItemState flags)
+STATE_LOCKED, STATE_TRACKED, STATE_MASTERWORK, STATE_CRAFTED = 1, 2, 4, 8
+# DestinyItemComponent.transferStatus (TransferStatuses flags)
+TRANSFER_NOT_TRANSFERRABLE = 2
+# DestinyRecordComponent.state (DestinyRecordState flags)
+RECORD_REDEEMED, RECORD_OBJECTIVE_NOT_COMPLETED, RECORD_OBSCURED, RECORD_INVISIBLE = 1, 4, 8, 16
+
+# Human names for the GetProfile components we ask for, used in error messages.
+COMPONENT_NAMES = {
+    "profile": "Profiles (100)",
+    "profileInventory": "ProfileInventories (102)",
+    "profileCurrencies": "ProfileCurrencies (103)",
+    "characters": "Characters (200)",
+    "characterInventories": "CharacterInventories (201)",
+    "characterProgressions": "CharacterProgressions (202)",
+    "characterEquipment": "CharacterEquipment (205)",
+    "profileRecords": "Records (900)",
+}
+
+SCOPE_HINT = (
+    "Bungie withheld this data, which means the sign-in lacks the inventory permission. On "
+    "https://www.bungie.net/en/Application enable 'Read your Destiny 2 information (Vault, "
+    "Inventory, and Vendors)', save, then re-run `vaultpilot-authorize`."
+)
+
+
+class Definitions(Protocol):
+    """The slice of ``bungie.manifest.Manifest`` that shaping needs."""
+
+    def get(self, table: str, hash_: int | str | None) -> dict[str, Any] | None: ...
+    def get_many(self, table: str, hashes: Iterable[int | str]) -> dict[int, dict[str, Any]]: ...
+    def all(self, table: str) -> dict[int, dict[str, Any]]: ...
+    def name(self, table: str, hash_: int | str | None,
+             default: str | None = None) -> str | None: ...
+
+
+# --- small helpers ----------------------------------------------------------
+
+
+def component(profile: dict[str, Any], name: str, *, required: bool = True) -> Any:
+    """The ``data`` of a GetProfile component.
+
+    Bungie returns ``{"privacy": 2}`` with no ``data`` when the caller may not
+    see a component, and ``{"disabled": true}`` while a component is switched
+    off server-side. Both are reported rather than treated as empty.
+    """
+    wrapper = profile.get(name)
+    if isinstance(wrapper, dict) and wrapper.get("data") is not None:
+        return wrapper["data"]
+    if not required:
+        return None
+    label = COMPONENT_NAMES.get(name, name)
+    if isinstance(wrapper, dict) and wrapper.get("disabled"):
+        raise UpstreamError(f"Bungie has temporarily disabled the {label} component.",
+                            hint="This is on Bungie's side; try again later.")
+    raise AuthError(f"Bungie did not return the {label} component for this account.",
+                    hint=SCOPE_HINT)
+
+
+def _display(definition: dict[str, Any] | None, key: str = "name") -> str | None:
+    if not definition:
+        return None
+    return (definition.get("displayProperties") or {}).get(key) or None
+
+
+def _to_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def minted_at(profile: dict[str, Any]) -> str:
+    """When Bungie produced this profile snapshot (falls back to now)."""
+    stamp = profile.get("responseMintedTimestamp")
+    if isinstance(stamp, str) and stamp:
+        return stamp
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _parse_time(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _objective(raw: dict[str, Any], defs: dict[int, dict[str, Any]]) -> ObjectiveProgress:
+    definition = defs.get(_to_int(raw.get("objectiveHash"))) or {}
+    target = _to_int(raw.get("completionValue"), _to_int(definition.get("completionValue"), 1))
+    return ObjectiveProgress(
+        description=definition.get("progressDescription") or "Progress",
+        progress=_to_int(raw.get("progress")),
+        completion_value=target,
+        complete=bool(raw.get("complete")),
+    )
+
+
+def _percent(objectives: list[ObjectiveProgress]) -> int:
+    """Average completion across objectives, 0-100."""
+    if not objectives:
+        return 0
+    total = 0.0
+    for obj in objectives:
+        if obj.complete:
+            total += 1.0
+        elif obj.completion_value > 0:
+            total += max(0.0, min(obj.progress / obj.completion_value, 1.0))
+    return int(round(100 * total / len(objectives)))
+
+
+def _objective_hashes(groups: Iterable[Iterable[dict[str, Any]]]) -> set[int]:
+    return {_to_int(o.get("objectiveHash")) for group in groups for o in group}
+
+
+# --- account & characters ---------------------------------------------------
+
+
+def shape_account(membership: dict[str, Any]) -> AccountRef:
+    name = membership.get("bungieGlobalDisplayName")
+    code = membership.get("bungieGlobalDisplayNameCode")
+    if name and code is not None:
+        display = f"{name}#{_to_int(code):04d}"
+    else:
+        display = (membership.get("displayName") or membership.get("LastSeenDisplayName")
+                   or "Unknown Guardian")
+    return AccountRef(
+        membership_type=MEMBERSHIP_TYPES.get(_to_int(membership.get("membershipType")),
+                                             "unknown"),  # type: ignore[arg-type]
+        membership_id=str(membership.get("membershipId") or ""),
+        display_name=display,
+    )
+
+
+def shape_profile(profile: dict[str, Any], membership: dict[str, Any],
+                  defs: Definitions) -> ProfileSummary:
+    characters_raw: dict[str, dict[str, Any]] = component(profile, "characters")
+    info = component(profile, "profile", required=False) or {}
+
+    characters: list[CharacterSummary] = []
+    for character_id, raw in characters_raw.items():
+        title_def = defs.get(mf.RECORD, raw.get("titleRecordHash")) if raw.get(
+            "titleRecordHash") else None
+        titles = ((title_def or {}).get("titleInfo") or {}).get("titlesByGender") or {}
+        characters.append(CharacterSummary(
+            character_id=str(raw.get("characterId") or character_id),
+            class_type=CLASS_TYPES.get(_to_int(raw.get("classType"), 3),
+                                       "unknown"),  # type: ignore[arg-type]
+            light_level=_to_int(raw.get("light")),
+            race=defs.name(mf.RACE, raw.get("raceHash")),
+            title=next(iter(titles.values()), None),
+            last_played=raw.get("dateLastPlayed"),
+            hours_played=_to_int(raw.get("minutesPlayedTotal")) // 60,
+        ))
+    # Most recently played first: that is the character people mean by "my character".
+    characters.sort(key=lambda c: c.last_played or "", reverse=True)
+
+    season_hash = info.get("currentSeasonHash")
+    return ProfileSummary(
+        account=shape_account(membership),
+        characters=characters,
+        retrieved_at=minted_at(profile),
+        last_played=info.get("dateLastPlayed"),
+        guardian_rank=info.get("currentGuardianRank"),
+        season=defs.name(mf.SEASON, season_hash) if season_hash else None,
+    )
+
+
+# --- inventory --------------------------------------------------------------
+
+
+def shape_items(profile: dict[str, Any], defs: Definitions) -> ItemSnapshot:
+    """Vault + every character's carried, equipped and postmaster items."""
+    vault_raw = component(profile, "profileInventory").get("items") or []
+    inventories = component(profile, "characterInventories")
+    equipment = component(profile, "characterEquipment")
+    instances = ((profile.get("itemComponents") or {}).get("instances") or {}).get("data") or {}
+
+    entries: list[tuple[dict[str, Any], str, str | None, bool]] = []
+    for raw in vault_raw:
+        if _to_int(raw.get("bucketHash")) == BUCKET_VAULT:
+            entries.append((raw, "vault", None, False))
+    for character_id, inventory in inventories.items():
+        for raw in inventory.get("items") or []:
+            bucket = _to_int(raw.get("bucketHash"))
+            if bucket == BUCKET_QUESTS:
+                continue  # quests/bounties are reported by shape_quests
+            location = "postmaster" if bucket == BUCKET_POSTMASTER else "character"
+            entries.append((raw, location, str(character_id), False))
+    for character_id, equipped in equipment.items():
+        for raw in equipped.get("items") or []:
+            entries.append((raw, "character", str(character_id), True))
+
+    item_defs = defs.get_many(mf.ITEM, {_to_int(raw.get("itemHash")) for raw, *_ in entries})
+    buckets = defs.all(mf.BUCKET)
+    damage_names = {
+        _to_int(d.get("enumValue")): _display(d) for d in defs.all(mf.DAMAGE_TYPE).values()
+    }
+
+    items: list[InventoryItem] = []
+    for raw, location, character_id, equipped_flag in entries:
+        item_hash = _to_int(raw.get("itemHash"))
+        definition = item_defs.get(item_hash) or {}
+        inventory_block = definition.get("inventory") or {}
+        instance_id = raw.get("itemInstanceId")
+        instance = instances.get(str(instance_id)) or {} if instance_id else {}
+        primary = instance.get("primaryStat") or {}
+        home_bucket = _to_int(inventory_block.get("bucketTypeHash")) or _to_int(
+            raw.get("bucketHash"))
+        bucket_name = (_display(buckets.get(home_bucket))
+                       or _display(buckets.get(_to_int(raw.get("bucketHash")))) or "Unknown")
+        damage = _to_int(instance.get("damageType")) or _to_int(
+            definition.get("defaultDamageType"))
+        state = _to_int(raw.get("state"))
+        class_type = CLASS_TYPES.get(_to_int(definition.get("classType"), 3))
+        transferable = (
+            location != "postmaster"
+            and not definition.get("nonTransferrable", False)
+            and not _to_int(raw.get("transferStatus")) & TRANSFER_NOT_TRANSFERRABLE
+        )
+        items.append(InventoryItem(
+            item_instance_id=str(instance_id) if instance_id else None,
+            item_hash=item_hash,
+            name=_display(definition) or f"Unknown item #{item_hash}",
+            bucket=bucket_name,
+            bucket_hash=home_bucket or None,
+            quantity=_to_int(raw.get("quantity"), 1),
+            power=_to_int(primary.get("value")) if primary.get("value") is not None else None,
+            location=location,  # type: ignore[arg-type]
+            character_id=character_id,
+            equipped=equipped_flag,
+            item_type=ITEM_TYPES.get(_to_int(definition.get("itemType")), "other"),
+            type_name=definition.get("itemTypeDisplayName") or None,
+            tier=inventory_block.get("tierTypeName") or None,
+            damage_type=damage_names.get(damage) if damage else None,
+            class_type=class_type,  # type: ignore[arg-type]
+            locked=bool(state & STATE_LOCKED),
+            masterwork=bool(state & STATE_MASTERWORK),
+            crafted=bool(state & STATE_CRAFTED),
+            transferable=transferable,
+            unique_label=(definition.get("equippingBlock") or {}).get("uniqueLabel") or None,
+        ))
+
+    return ItemSnapshot(
+        items=items,
+        vault_capacity=(buckets.get(BUCKET_VAULT) or {}).get("itemCount"),
+        postmaster_capacity=(buckets.get(BUCKET_POSTMASTER) or {}).get("itemCount"),
+        retrieved_at=minted_at(profile),
+    )
+
+
+def shape_currencies(profile: dict[str, Any], defs: Definitions) -> list[CurrencyBalance]:
+    """Wallet currencies, plus stackable materials held in the consumables inventory."""
+    wallet = component(profile, "profileCurrencies").get("items") or []
+    stacks = [
+        raw for raw in (component(profile, "profileInventory", required=False) or {}).get(
+            "items") or []
+        if _to_int(raw.get("bucketHash")) == BUCKET_CONSUMABLES
+    ]
+    item_defs = defs.get_many(mf.ITEM, {_to_int(r.get("itemHash")) for r in [*wallet, *stacks]})
+
+    def name_of(item_hash: int) -> str:
+        return _display(item_defs.get(item_hash)) or f"Unknown item #{item_hash}"
+
+    balances = [
+        CurrencyBalance(name=name_of(_to_int(raw.get("itemHash"))),
+                        quantity=_to_int(raw.get("quantity")),
+                        item_hash=_to_int(raw.get("itemHash")), kind="currency")
+        for raw in wallet
+    ]
+    totals: dict[int, int] = {}
+    for raw in stacks:  # the same material can sit in several stacks
+        item_hash = _to_int(raw.get("itemHash"))
+        totals[item_hash] = totals.get(item_hash, 0) + _to_int(raw.get("quantity"))
+    materials = [
+        CurrencyBalance(name=name_of(item_hash), quantity=quantity, item_hash=item_hash,
+                        kind="material")
+        for item_hash, quantity in totals.items()
+    ]
+    materials.sort(key=lambda m: m.name)
+    return balances + materials
+
+
+# --- quests & bounties ------------------------------------------------------
+
+
+def shape_quests(profile: dict[str, Any], defs: Definitions,
+                 now: datetime | None = None) -> list[Quest]:
+    now = now or datetime.now(UTC)
+    inventories = component(profile, "characterInventories")
+    instanced = ((profile.get("itemComponents") or {}).get("objectives") or {}).get("data") or {}
+    uninstanced = profile.get("characterUninstancedItemComponents") or {}
+    progressions = component(profile, "characterProgressions", required=False) or {}
+
+    def objectives_for(character_id: str, raw: dict[str, Any]) -> list[dict[str, Any]]:
+        instance_id = raw.get("itemInstanceId")
+        if instance_id and str(instance_id) in instanced:
+            return instanced[str(instance_id)].get("objectives") or []
+        item_hash = str(raw.get("itemHash"))
+        per_character = ((uninstanced.get(character_id) or {}).get("objectives") or {}).get(
+            "data") or {}
+        if item_hash in per_character:
+            return per_character[item_hash].get("objectives") or []
+        legacy = (progressions.get(character_id) or {}).get("uninstancedItemObjectives") or {}
+        return legacy.get(item_hash) or []
+
+    pending: list[tuple[str, dict[str, Any], list[dict[str, Any]]]] = []
+    for character_id, inventory in inventories.items():
+        for raw in inventory.get("items") or []:
+            if _to_int(raw.get("bucketHash")) == BUCKET_QUESTS:
+                pending.append((str(character_id), raw, objectives_for(str(character_id), raw)))
+
+    item_defs = defs.get_many(mf.ITEM, {_to_int(raw.get("itemHash")) for _, raw, _ in pending})
+    objective_defs = defs.get_many(mf.OBJECTIVE, _objective_hashes(o for *_, o in pending))
+
+    quests: list[Quest] = []
+    for character_id, raw, raw_objectives in pending:
+        item_hash = _to_int(raw.get("itemHash"))
+        definition = item_defs.get(item_hash) or {}
+        item_type = ITEM_TYPES.get(_to_int(definition.get("itemType")), "other")
+        kind = item_type if item_type in ("quest", "bounty") else "other"
+        objectives = [_objective(o, objective_defs) for o in raw_objectives
+                      if o.get("visible", True)]
+        percent = _percent(objectives)
+        done = bool(objectives) and all(o.complete for o in objectives)
+        expires = _parse_time(raw.get("expirationDate"))
+        if done:
+            status = "complete"
+        elif expires is not None and expires <= now:
+            status = "expired"
+        elif any(o.progress > 0 or o.complete for o in objectives):
+            status = "in_progress"
+        else:
+            status = "not_started"
+        name = _display(definition) or f"Unknown item #{item_hash}"
+        quest_line = (definition.get("setData") or {}).get("questLineName") or None
+        instance_id = raw.get("itemInstanceId")
+        quests.append(Quest(
+            id=str(instance_id) if instance_id else f"{character_id}:{item_hash}",
+            item_hash=item_hash,
+            name=name,
+            kind=kind,  # type: ignore[arg-type]
+            status=status,  # type: ignore[arg-type]
+            percent_complete=100 if done else percent,
+            character_id=character_id,
+            type_name=definition.get("itemTypeDisplayName") or None,
+            description=_display(definition, "description"),
+            quest_line=quest_line if quest_line != name else None,
+            tracked=bool(_to_int(raw.get("state")) & STATE_TRACKED),
+            expires_at=raw.get("expirationDate") or None,
+            objectives=objectives,
+        ))
+    return quests
+
+
+# --- milestones -------------------------------------------------------------
+
+
+def shape_milestones(profile: dict[str, Any], defs: Definitions) -> list[Milestone]:
+    progressions = component(profile, "characterProgressions")
+    milestone_defs = defs.all(mf.MILESTONE)
+
+    activity_hashes: set[int] = set()
+    objective_groups: list[list[dict[str, Any]]] = []
+    reward_item_hashes: set[int] = set()
+    for progression in progressions.values():
+        for raw in (progression.get("milestones") or {}).values():
+            for activity in raw.get("activities") or []:
+                activity_hashes.add(_to_int(activity.get("activityHash")))
+                objective_groups.append(
+                    [c.get("objective") or {} for c in activity.get("challenges") or []])
+            for quest in raw.get("availableQuests") or []:
+                objective_groups.append((quest.get("status") or {}).get("stepObjectives") or [])
+    for definition in milestone_defs.values():
+        for category in (definition.get("rewards") or {}).values():
+            for entry in (category.get("rewardEntries") or {}).values():
+                reward_item_hashes.update(
+                    _to_int(i.get("itemHash")) for i in entry.get("items") or [])
+    activity_defs = defs.get_many(mf.ACTIVITY, activity_hashes)
+    objective_defs = defs.get_many(mf.OBJECTIVE, _objective_hashes(objective_groups))
+    reward_defs = defs.get_many(mf.ITEM, reward_item_hashes - {0})
+
+    milestones: list[Milestone] = []
+    for character_id, progression in progressions.items():
+        for key, raw in (progression.get("milestones") or {}).items():
+            milestone_hash = _to_int(raw.get("milestoneHash"), _to_int(key))
+            definition = milestone_defs.get(milestone_hash) or {}
+            quest_defs = definition.get("quests") or {}
+
+            activities: list[MilestoneActivity] = []
+            all_objectives: list[ObjectiveProgress] = []
+            for activity in raw.get("activities") or []:
+                activity_def = activity_defs.get(_to_int(activity.get("activityHash"))) or {}
+                challenges = [_objective(c.get("objective") or {}, objective_defs)
+                              for c in activity.get("challenges") or []]
+                phases = activity.get("phases")
+                all_objectives.extend(challenges)
+                activities.append(MilestoneActivity(
+                    name=(_display(activity_def)
+                          or (activity_def.get("originalDisplayProperties") or {}).get("name")
+                          or "Activity"),
+                    challenges=challenges,
+                    phases_complete=sum(1 for p in phases if p.get("complete"))
+                    if phases else None,
+                    phases_total=len(phases) if phases else None,
+                ))
+
+            quests = raw.get("availableQuests") or []
+            quest_names: list[str] = []
+            for quest in quests:
+                quest_def = quest_defs.get(str(quest.get("questItemHash"))) or {}
+                quest_name = _display(quest_def)
+                if quest_name:
+                    quest_names.append(quest_name)
+                all_objectives.extend(
+                    _objective(o, objective_defs)
+                    for o in (quest.get("status") or {}).get("stepObjectives") or [])
+
+            reward_names: list[str] = []
+            reward_entries: list[dict[str, Any]] = []
+            for reward in raw.get("rewards") or []:
+                category = (definition.get("rewards") or {}).get(
+                    str(reward.get("rewardCategoryHash"))) or {}
+                for entry in reward.get("entries") or []:
+                    reward_entries.append(entry)
+                    entry_def = (category.get("rewardEntries") or {}).get(
+                        str(entry.get("rewardEntryHash"))) or {}
+                    label = _display(entry_def) or next(
+                        (_display(reward_defs.get(_to_int(i.get("itemHash"))))
+                         for i in entry_def.get("items") or []), None)
+                    if label and label not in reward_names:
+                        reward_names.append(label)
+
+            if quests:
+                complete = all((q.get("status") or {}).get("completed") for q in quests)
+            elif all_objectives:
+                complete = all(o.complete for o in all_objectives)
+            elif reward_entries:
+                complete = all(e.get("earned") for e in reward_entries)
+            else:
+                complete = False
+
+            name = (_display(definition) or next(iter(quest_names), None)
+                    or next((a.name for a in activities if a.name != "Activity"), None)
+                    or f"Milestone #{milestone_hash}")
+            milestones.append(Milestone(
+                milestone_hash=milestone_hash,
+                name=name,
+                description=_display(definition, "description"),
+                cadence=MILESTONE_CADENCE.get(_to_int(definition.get("milestoneType")),
+                                              "unknown"),  # type: ignore[arg-type]
+                character_id=str(character_id),
+                complete=bool(complete),
+                percent_complete=100 if complete else (
+                    _percent(all_objectives) if all_objectives else None),
+                start_date=raw.get("startDate") or None,
+                end_date=raw.get("endDate") or None,
+                activities=activities,
+                rewards=reward_names,
+            ))
+    return milestones
+
+
+# --- triumphs ---------------------------------------------------------------
+
+
+def _record_objectives(raw: dict[str, Any]) -> list[dict[str, Any]]:
+    """A record's objectives; interval ("tiered") records report tiers instead."""
+    return raw.get("intervalObjectives") or raw.get("objectives") or []
+
+
+def _record_status(raw: dict[str, Any], objectives: list[ObjectiveProgress]) -> str:
+    state = _to_int(raw.get("state"))
+    if state & RECORD_REDEEMED:
+        return "completed"
+    if not state & RECORD_OBJECTIVE_NOT_COMPLETED:
+        return "claimable"
+    return "in_progress" if any(o.progress > 0 or o.complete for o in objectives) else (
+        "not_started")
+
+
+def shape_triumphs(profile: dict[str, Any], defs: Definitions) -> TriumphSnapshot:
+    profile_records = component(profile, "profileRecords")
+    character_records = component(profile, "characterRecords", required=False) or {}
+
+    sources: list[tuple[str | None, dict[str, dict[str, Any]]]] = [
+        (None, profile_records.get("records") or {})]
+    sources += [(str(cid), data.get("records") or {}) for cid, data in character_records.items()]
+
+    record_defs = defs.get_many(mf.RECORD, {_to_int(h) for _, recs in sources for h in recs})
+    objective_defs = defs.get_many(
+        mf.OBJECTIVE,
+        _objective_hashes(_record_objectives(r) for _, recs in sources for r in recs.values()))
+
+    triumphs: list[Triumph] = []
+    done_by_hash: dict[int, bool] = {}
+    for character_id, records in sources:
+        for key, raw in records.items():
+            record_hash = _to_int(key)
+            state = _to_int(raw.get("state"))
+            finished = not state & RECORD_OBJECTIVE_NOT_COMPLETED
+            done_by_hash[record_hash] = done_by_hash.get(record_hash, False) or finished
+            definition = record_defs.get(record_hash)
+            if not definition or state & RECORD_INVISIBLE:
+                continue
+            hidden = bool(state & RECORD_OBSCURED) and not finished
+            name = "Secret Triumph" if hidden else _display(definition)
+            if not name:
+                continue
+            objectives = [_objective(o, objective_defs) for o in _record_objectives(raw)]
+            status = _record_status(raw, objectives)
+            titles = (definition.get("titleInfo") or {}).get("titlesByGender") or {}
+            triumphs.append(Triumph(
+                record_hash=record_hash,
+                name=name,
+                description=None if hidden else _display(definition, "description"),
+                status=status,  # type: ignore[arg-type]
+                percent_complete=100 if finished else _percent(objectives),
+                score=_to_int((definition.get("completionInfo") or {}).get("ScoreValue")),
+                title=next(iter(titles.values()), None),
+                character_id=character_id,
+                objectives=objectives,
+            ))
+
+    seals: list[SealProgress] = []
+    root = defs.get(mf.PRESENTATION_NODE, profile_records.get("recordSealsRootNodeHash"))
+    seal_hashes = [_to_int(n.get("presentationNodeHash"))
+                   for n in ((root or {}).get("children") or {}).get("presentationNodes") or []]
+    seal_defs = defs.get_many(mf.PRESENTATION_NODE, seal_hashes)
+    completion_defs = defs.get_many(
+        mf.RECORD, {_to_int(d.get("completionRecordHash")) for d in seal_defs.values()
+                    if d.get("completionRecordHash")})
+    for seal_hash in seal_hashes:
+        seal = seal_defs.get(seal_hash)
+        if not seal or not _display(seal):
+            continue
+        children = [_to_int(r.get("recordHash"))
+                    for r in (seal.get("children") or {}).get("records") or []]
+        completion_hash = _to_int(seal.get("completionRecordHash"))
+        titles = ((completion_defs.get(completion_hash) or {}).get("titleInfo") or {}).get(
+            "titlesByGender") or {}
+        completed = sum(1 for h in children if done_by_hash.get(h))
+        seals.append(SealProgress(
+            name=_display(seal) or "Seal",
+            title=next(iter(titles.values()), None),
+            complete=done_by_hash.get(completion_hash, False)
+            or (bool(children) and completed == len(children)),
+            records_completed=completed,
+            records_total=len(children),
+        ))
+
+    return TriumphSnapshot(
+        active_score=profile_records.get("activeScore"),
+        legacy_score=profile_records.get("legacyScore"),
+        lifetime_score=profile_records.get("lifetimeScore"),
+        triumphs=triumphs,
+        seals=seals,
+        retrieved_at=minted_at(profile),
+    )

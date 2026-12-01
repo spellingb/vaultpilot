@@ -1,8 +1,8 @@
 """VaultPilot — a read + act MCP server for Destiny 2.
 
-Phase M0/M1 is mock-first: the full tool surface is wired against mocked
-services so the tool contracts can be nailed down before real Bungie
-integration (M2+) is added. See PLAN.md.
+Lets an AI assistant read a player's inventory, vault, quests, currencies,
+triumphs and weekly milestones through the official Bungie.net API, and perform
+guarded, reversible item transfers and equips. See README.md and PLAN.md.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

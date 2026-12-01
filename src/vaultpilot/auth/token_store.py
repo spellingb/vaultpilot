@@ -1,22 +1,28 @@
 """Durable token persistence.
 
-The MVP store is a local JSON file locked to owner read/write (``0o600``) where
-the OS supports it. Absolute expiry instants are stored (not relative
-``expires_in``) so freshness can be judged after a restart. A ``StoredToken`` is
-built from a ``TokenResponse`` plus the "now" at which it was issued, so the
-clock is injectable for deterministic tests.
+The store is a local JSON file readable only by its owner (``0o600``) where the
+OS supports it. It is written to a temporary file created with those
+permissions and then renamed into place, so the tokens are never briefly
+world-readable and a crash mid-write cannot leave a half-written file.
+
+Absolute expiry instants are stored (not relative ``expires_in``) so freshness
+can be judged after a restart. A ``StoredToken`` is built from a
+``TokenResponse`` plus the "now" at which it was issued, so the clock is
+injectable for deterministic tests.
 """
 
 from __future__ import annotations
 
-import json
+import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .oauth import TokenResponse
+
+logger = logging.getLogger("vaultpilot.auth")
 
 
 class StoredToken(BaseModel):
@@ -27,7 +33,7 @@ class StoredToken(BaseModel):
     membership_id: str | None = None
 
     @classmethod
-    def from_response(cls, resp: TokenResponse, now: datetime) -> "StoredToken":
+    def from_response(cls, resp: TokenResponse, now: datetime) -> StoredToken:
         refresh_expires_at = (
             now + timedelta(seconds=resp.refresh_expires_in)
             if resp.refresh_expires_in is not None
@@ -56,23 +62,47 @@ class FileTokenStore:
     def __init__(self, path: str | os.PathLike) -> None:
         self._path = Path(path)
 
+    @property
+    def path(self) -> Path:
+        return self._path
+
     def load(self) -> StoredToken | None:
-        if not self._path.exists():
+        """The stored token, or ``None`` if there is none (or it is unreadable)."""
+        try:
+            text = self._path.read_text(encoding="utf-8")
+        except FileNotFoundError:
             return None
-        return StoredToken.model_validate_json(self._path.read_text())
+        except OSError as exc:
+            logger.warning("Token file %s could not be read (%s)", self._path, exc)
+            return None
+        try:
+            return StoredToken.model_validate_json(text)
+        except ValidationError:
+            logger.warning("Token file %s is not valid; sign in again.", self._path)
+            return None
 
     def save(self, token: StoredToken) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        # Write then tighten perms to owner-only (best-effort; no-op on some OSes).
-        self._path.write_text(token.model_dump_json(indent=2))
-        try:
-            os.chmod(self._path, 0o600)
-        except (OSError, NotImplementedError):  # pragma: no cover - platform dependent
-            pass
+        parent = self._path.parent
+        if not parent.exists():
+            parent.mkdir(parents=True, exist_ok=True)
+            _restrict(parent, 0o700)
+        tmp = self._path.with_name(self._path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(token.model_dump_json(indent=2))
+        _restrict(tmp, 0o600)  # the mode above is ignored if the temp file already existed
+        os.replace(tmp, self._path)
 
     def clear(self) -> None:
         self._path.unlink(missing_ok=True)
 
 
+def _restrict(path: Path, mode: int) -> None:
+    try:
+        os.chmod(path, mode)
+    except (OSError, NotImplementedError):  # pragma: no cover - platform dependent
+        pass
+
+
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)

@@ -1,4 +1,4 @@
-"""MCP tool implementations (thin: validate → call service → shape envelope)."""
+"""MCP tool implementations (thin: validate -> call service -> shape envelope)."""
 
 from .registry import ToolContext, build_default_context
 
