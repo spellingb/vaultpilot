@@ -33,7 +33,6 @@ jobs:
     env:
       BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
       VAULTPILOT_E2E_BUNGIE_NAME: ${{ secrets.VAULTPILOT_E2E_BUNGIE_NAME }}
-      VAULTPILOT_HOME: ${{ runner.temp }}/vaultpilot
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,4 +45,6 @@ jobs:
         if: env.BUNGIE_API_KEY == ''
         run: echo "::warning::No BUNGIE_API_KEY secret, so only the definitions checks will run. See README, Live end-to-end tests."
       - name: Live end-to-end tests
+        env:
+          VAULTPILOT_HOME: ${{ runner.temp }}/vaultpilot # the runner context exists only in steps
         run: pytest e2e -rs --tb=short
