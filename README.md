@@ -15,6 +15,7 @@ Claude Desktop, …). Your Bungie sign-in stays on your computer.
 - [Configuration](#configuration)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
+- [Live end-to-end tests](#live-end-to-end-tests)
 - [What has and has not been verified](#what-has-and-has-not-been-verified)
 
 ## Setup
@@ -207,6 +208,7 @@ Run `vaultpilot-doctor` first — it pinpoints most problems. Common ones:
 ```bash
 pip install -e ".[dev]"
 pytest                 # offline: a fake Bungie serves real definitions + a synthetic profile
+pytest e2e -rs         # live: the real Bungie API (see below)
 ruff check .
 VAULTPILOT_MODE=mock vaultpilot      # run the server on canned data, no credentials
 ```
@@ -231,6 +233,54 @@ src/vaultpilot/
 
 See [PLAN.md](PLAN.md) for the design and its history.
 
+## Live end-to-end tests
+
+`pytest` on its own never touches the network. A second suite in `e2e/` runs the real
+code against the real Bungie API:
+
+```bash
+pytest e2e -rs        # -rs lists what was skipped, and why
+```
+
+It uses the same settings as the server (`.env` or environment variables), and runs as
+much as the credentials allow:
+
+| You provide | What gets tested live |
+|-------------|-----------------------|
+| nothing | Definitions: download, cache, and the facts the code relies on (slot names, vault capacity, "every exotic carries the one-exotic label", …). |
+| `BUNGIE_API_KEY` | + The key is accepted; this week's milestones resolve against the definitions; missing sign-in and unknown accounts are reported correctly. |
+| + `VAULTPILOT_E2E_BUNGIE_NAME=Name#1234` | + That player's **public** profile through the real tools: account, characters, equipped gear, weekly milestones and triumphs. |
+| + a sign-in (`vaultpilot-authorize`) | + Everything on your own account: vault, inventories, currencies, quests, recommendations, and `vaultpilot-doctor`. |
+| + `VAULTPILOT_E2E_ALLOW_WRITES=1` | + One transfer round trip: a spare vault weapon to a character and straight back. |
+
+An API key alone only reaches what a player has made public. Bungie requires the
+sign-in for the vault, carried items, currencies, quests and any transfer, so those
+tests are skipped — with the reason shown — until one is present. With only a key, the
+suite also checks that such data is *reported as unavailable* rather than returned
+empty.
+
+Real accounts change, so the tests assert invariants ("every equipped item resolves to
+a name", "used ≤ capacity", "at most one exotic weapon equipped") rather than exact
+values. A run during Bungie maintenance is skipped, not failed.
+
+### Running it automatically
+
+`.github/workflows/live-e2e.yml` runs the suite every night and on demand (**Actions →
+Live E2E → Run workflow**). To enable it, add repository secrets under **Settings →
+Secrets and variables → Actions**:
+
+- `BUNGIE_API_KEY` — your Bungie application's API key.
+- `VAULTPILOT_E2E_BUNGIE_NAME` — optional; your Bungie Name, e.g. `Guardian#1234`.
+
+Without the key the workflow still runs the definitions checks and skips the rest.
+Because this repository's job logs are public, the Bungie Name is stored as a secret
+(GitHub masks it) and the tests mask the account and character ids they look up.
+
+The signed-in and write tests are meant for your own machine: Bungie issues a new
+refresh token every time one is used, which does not fit a stored CI secret well. (If
+you want them in CI anyway, the suite accepts `BUNGIE_CLIENT_ID`,
+`BUNGIE_CLIENT_SECRET` and a `VAULTPILOT_E2E_REFRESH_TOKEN` to start from.)
+
 ## What has and has not been verified
 
 - **Against the live Bungie API:** the definitions (manifest) pipeline end to end, and
@@ -242,6 +292,7 @@ See [PLAN.md](PLAN.md) for the design and its history.
   their guardrails, and the MCP protocol layer including a real stdio subprocess.
 - **Not yet exercised with real credentials:** the OAuth round trip, reading a real
   profile, and real transfers/equips. These follow Bungie's documented request and
-  response formats, but a first run against a real account is the real test.
-  `vaultpilot-doctor` covers the read side; for the write side, start with a low-stakes
-  transfer (move a spare item to the vault and back).
+  response formats, but a first run against a real account is the real test. The
+  [live suite](#live-end-to-end-tests) is how to run it: `pytest e2e -rs` with an API
+  key covers public profile reads, a sign-in adds the rest, and
+  `VAULTPILOT_E2E_ALLOW_WRITES=1` adds a transfer there and back.

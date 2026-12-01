@@ -26,3 +26,5 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+      - name: Live suite collects (it runs separately, see live-e2e.yml)
+        run: pytest e2e --collect-only -q

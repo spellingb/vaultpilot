@@ -92,3 +92,20 @@ def test_profile_request_shape(client: BungieClient, bungie: FakeBungie):
     request = bungie.calls("/Profile/")[0]
     assert request.url.path == f"/Platform/Destiny2/3/Profile/{MEMBERSHIP_ID}/"
     assert request.url.params["components"] == "100,102,200"
+
+
+def test_public_membership_reads_with_the_api_key_only(bungie: FakeBungie):
+    """No sign-in at all: no token provider, no GetMembershipsForCurrentUser call."""
+    keyed_only = BungieClient("test-api-key", client=bungie.client())
+    bungie.queue("/Profile/", platform_ok({"profile": {"data": {}}}))
+    api = ProfileApi(keyed_only, public_membership={"membershipType": 3,
+                                                   "membershipId": MEMBERSHIP_ID})
+    assert api.membership()["membershipId"] == MEMBERSHIP_ID
+    assert api.get_profile({100, 200}) == {"profile": {"data": {}}}
+
+    assert bungie.calls("GetMembershipsForCurrentUser") == []
+    request = bungie.calls("/Profile/")[0]
+    assert request.headers["X-API-Key"] == "test-api-key"
+    assert "Authorization" not in request.headers
+    api.get_profile({100})  # cached like any other read
+    assert len(bungie.calls("/Profile/")) == 1

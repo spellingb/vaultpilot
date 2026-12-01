@@ -99,18 +99,28 @@ def active_memberships(response: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 class ProfileApi:
-    """Membership resolution + cached ``GetProfile`` access for one signed-in user."""
+    """Membership resolution + cached ``GetProfile`` access for one player.
+
+    Normally that player is the signed-in user. Passing ``public_membership``
+    (a membership as returned by Bungie's player search) instead reads that
+    account with only an API key — no sign-in — in which case Bungie returns
+    just the components the player has made public. The live test suite uses
+    this to exercise real payloads without OAuth.
+    """
 
     def __init__(
         self,
         client: BungieClient,
         *,
         preferred_membership_id: str = "",
+        public_membership: dict[str, Any] | None = None,
         cache_seconds: float = PROFILE_CACHE_SECONDS,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._client = client
         self._preferred_id = preferred_membership_id
+        self._public = public_membership
+        self._signed_in = public_membership is None
         self._cache_seconds = cache_seconds
         self._clock = clock
         self._lock = threading.Lock()
@@ -122,6 +132,9 @@ class ProfileApi:
 
     def memberships(self) -> dict[str, Any]:
         """The raw GetMembershipsForCurrentUser response (fetched once)."""
+        if self._public is not None:
+            return {"destinyMemberships": [self._public],
+                    "primaryMembershipId": str(self._public.get("membershipId") or "")}
         with self._lock:
             if self._memberships is not None:
                 return self._memberships
@@ -147,6 +160,7 @@ class ProfileApi:
                 f"/Destiny2/{int(membership['membershipType'])}/Profile/"
                 f"{membership['membershipId']}/",
                 params={"components": str(PROFILES)},
+                auth=self._signed_in,
             ) or {}
         except NotFoundError:
             return None
@@ -181,6 +195,7 @@ class ProfileApi:
             f"/Destiny2/{int(membership['membershipType'])}/Profile/"
             f"{membership['membershipId']}/",
             params={"components": ",".join(str(c) for c in sorted(wanted))},
+            auth=self._signed_in,
         ) or {}
         with self._lock:
             self._cache = [e for e in self._cache if not e[1] <= wanted]

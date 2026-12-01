@@ -153,16 +153,22 @@ def _objective(raw: dict[str, Any], defs: dict[int, dict[str, Any]]) -> Objectiv
 
 
 def _percent(objectives: list[ObjectiveProgress]) -> int:
-    """Average completion across objectives, 0-100."""
+    """Average completion across objectives, 0-100.
+
+    100 is reserved for "every objective is complete": 199 of 200 reads as 99,
+    never as a rounded-up 100 that would contradict an unfinished status.
+    """
     if not objectives:
         return 0
+    if all(obj.complete for obj in objectives):
+        return 100
     total = 0.0
     for obj in objectives:
         if obj.complete:
             total += 1.0
         elif obj.completion_value > 0:
             total += max(0.0, min(obj.progress / obj.completion_value, 1.0))
-    return int(round(100 * total / len(objectives)))
+    return min(99, int(round(100 * total / len(objectives))))
 
 
 def _objective_hashes(groups: Iterable[Iterable[dict[str, Any]]]) -> set[int]:

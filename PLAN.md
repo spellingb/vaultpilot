@@ -328,9 +328,11 @@ variability.
 1. **First run against a real account.** Everything Bungie-side is tested against a fake
    API built from real definitions and a synthetic profile (and the manifest pipeline
    against the live service), but the OAuth round trip, a real `GetProfile`, and real
-   transfers/equips have not been exercised with real credentials. `vaultpilot-doctor`
-   checks the read side step by step; try the write side with a low-stakes transfer.
-   Fix anything a real payload shakes out in `shaping.py` and add it to the fixtures.
+   transfers/equips have not been exercised with real credentials. The live suite in
+   `e2e/` (`pytest e2e -rs`, also run nightly by `live-e2e.yml`) is built for exactly
+   this: an API key covers public profile reads, a sign-in the rest, and an opt-in flag
+   one transfer round trip. Fix anything a real payload shakes out in `shaping.py` and
+   add it to the fixtures.
 2. **Possible next features**, none required for the above:
    - Item detail (perks, stats) via `GetItem` — list tools deliberately stay light.
    - `SetItemLockState`, `PullFromPostmaster`, loadouts.

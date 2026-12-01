@@ -382,3 +382,19 @@ def test_item_kind_vocabulary_matches_what_shaping_can_produce():
     from vaultpilot.domain import ITEM_KINDS
 
     assert set(shaping.ITEM_TYPES.values()) | {"other"} == ITEM_KINDS
+
+
+def test_percent_is_100_only_when_every_objective_is_complete():
+    from vaultpilot.domain import ObjectiveProgress
+    from vaultpilot.shaping import _percent
+
+    def objective(progress: int, target: int, complete: bool = False) -> ObjectiveProgress:
+        return ObjectiveProgress(description="x", progress=progress, completion_value=target,
+                                 complete=complete)
+
+    assert _percent([]) == 0
+    assert _percent([objective(199, 200)]) == 99  # would round to 100
+    assert _percent([objective(200, 200, complete=True)]) == 100
+    assert _percent([objective(1, 1, complete=True), objective(0, 4)]) == 50
+    assert _percent([objective(500, 100)]) == 99  # over-progressed but not flagged complete
+    assert _percent([objective(0, 0)]) == 0
