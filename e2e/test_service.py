@@ -8,7 +8,7 @@ from vaultpilot.bungie import manifest as mf
 from vaultpilot.bungie.client import BungieClient
 from vaultpilot.bungie.manifest import Manifest
 from vaultpilot.bungie.profile import PROFILES, ProfileApi
-from vaultpilot.envelope import AuthError, NotFoundError, VaultPilotError
+from vaultpilot.envelope import AuthError, InvalidInputError, NotFoundError, VaultPilotError
 
 
 def test_api_key_is_accepted(api: BungieClient):
@@ -46,9 +46,23 @@ def test_player_search_for_a_name_nobody_has_finds_nothing(api: BungieClient):
     assert found == []
 
 
-def test_unknown_account_is_reported_as_not_found(api: BungieClient):
-    nobody = ProfileApi(api, public_membership={"membershipType": 3, "membershipId": "1"})
+def _profile_of(api: BungieClient, membership_id: str) -> VaultPilotError:
+    account = ProfileApi(api, public_membership={"membershipType": 3,
+                                                  "membershipId": membership_id})
     with pytest.raises(VaultPilotError) as err:
-        nobody.get_profile({PROFILES})
-    assert isinstance(err.value, NotFoundError), (
-        f"expected not_found, got {err.value.code} / {err.value.bungie_status}")
+        account.get_profile({PROFILES})
+    return err.value
+
+
+def test_unknown_account_is_reported_as_not_found(api: BungieClient):
+    # Well-formed, but far beyond any id Bungie has issued.
+    error = _profile_of(api, "4611686019999999999")
+    assert isinstance(error, NotFoundError), (
+        f"expected not_found, got {error.code} / {error.bungie_status}")
+
+
+def test_malformed_account_id_is_reported_as_invalid_input(api: BungieClient):
+    error = _profile_of(api, "1")
+    assert isinstance(error, InvalidInputError), (
+        f"expected invalid_input, got {error.code} / {error.bungie_status}")
+    assert "destinyMembershipId" in str(error)  # Bungie says which parameter; we pass it on

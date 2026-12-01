@@ -32,6 +32,7 @@ from .. import __version__
 from ..envelope import (
     AuthError,
     ConfigError,
+    InvalidInputError,
     NotFoundError,
     RateLimitError,
     UpstreamError,
@@ -74,6 +75,12 @@ _REAUTH_STATUSES = {
     "WebAuthModuleAsyncFailed",
 }
 _SCOPE_STATUSES = {"AccessNotPermittedByApplicationScope", "DestinyPrivacyRestriction"}
+# What the live API answers for an account that does not exist (the "...NotFound"
+# statuses are matched by suffix).
+_NOT_FOUND_STATUSES = {"UserCannotResolveCentralAccount", "UserCannotFindRequestedUser"}
+# The request itself was malformed; MessageData says which parameter.
+_BAD_REQUEST_STATUSES = {"ParameterInvalidRange", "ParameterParseFailure", "InvalidParameters",
+                         "BadRequest"}
 _TRANSIENT_STATUSES = {
     "DestinyServiceFailure",
     "DestinyShardRelayClientTimeout",
@@ -102,6 +109,9 @@ def error_from_payload(payload: Mapping[str, Any], http_status: int = 0) -> Vaul
     status = str(payload.get("ErrorStatus") or "Unknown")
     message = str(payload.get("Message") or "").strip()
     text = f"Bungie API error {status}" + (f": {message}" if message else "")
+    details = payload.get("MessageData")
+    if isinstance(details, Mapping) and details:  # e.g. which parameter was rejected
+        text += " (" + "; ".join(f"{key}: {value}" for key, value in details.items()) + ")"
 
     if status == "OriginHeaderDoesNotMatchKey":
         return ConfigError(
@@ -146,8 +156,10 @@ def error_from_payload(payload: Mapping[str, Any], http_status: int = 0) -> Vaul
             hint="Try again later; see https://help.bungie.net for maintenance windows.",
             bungie_status=status,
         )
-    if status.endswith("NotFound"):
+    if status.endswith("NotFound") or status in _NOT_FOUND_STATUSES:
         return NotFoundError(text, bungie_status=status)
+    if status in _BAD_REQUEST_STATUSES:
+        return InvalidInputError(text, bungie_status=status)
     return UpstreamError(text, bungie_status=status)
 
 

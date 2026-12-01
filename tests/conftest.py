@@ -140,6 +140,11 @@ class FakeBungie:
             return platform_ok(self.memberships)
         if path == f"/Platform/Destiny2/3/Profile/{MEMBERSHIP_ID}/":
             return platform_ok(self._profile(request))
+        if path.startswith("/Platform/Destiny2/") and "/Profile/" in path:
+            return platform_error(
+                217, "UserCannotResolveCentralAccount",
+                "We couldn't find the account you're looking for. The account may not exist, "
+                "or we may be experiencing technical difficulties.")
         if path == "/Platform/Destiny2/Actions/Items/TransferItem/":
             return self._transfer(json.loads(request.content))
         if path == "/Platform/Destiny2/Actions/Items/EquipItem/":

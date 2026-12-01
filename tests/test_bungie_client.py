@@ -14,6 +14,7 @@ from vaultpilot.bungie.client import BungieClient, error_from_payload
 from vaultpilot.envelope import (
     AuthError,
     ConfigError,
+    InvalidInputError,
     NotFoundError,
     RateLimitError,
     UpstreamError,
@@ -59,6 +60,8 @@ def test_invalid_api_key_maps_to_config_error(bungie: FakeBungie, oauth):
     ("RefreshTokenExpired", AuthError),
     ("DestinyAccountNotFound", NotFoundError),
     ("DestinyItemNotFound", NotFoundError),
+    ("UserCannotResolveCentralAccount", NotFoundError),
+    ("ParameterInvalidRange", InvalidInputError),
     ("PerEndpointRequestThrottleExceeded", RateLimitError),
     ("SystemDisabled", UpstreamError),
     ("DestinyNoRoomInDestination", UpstreamError),
@@ -73,6 +76,26 @@ def test_error_status_mapping(status: str, expected: type):
 def test_scope_error_tells_the_user_which_permission_to_enable():
     exc = error_from_payload({"ErrorStatus": "AccessNotPermittedByApplicationScope"})
     assert "Move or equip Destiny gear" in (exc.hint or "")
+
+
+def test_real_responses_for_accounts_that_do_not_exist():
+    """Payloads copied from the live API (HTTP 500 with a JSON envelope)."""
+    missing = error_from_payload({
+        "ErrorCode": 217, "ThrottleSeconds": 0, "ErrorStatus": "UserCannotResolveCentralAccount",
+        "Message": "We couldn't find the account you're looking for. The account may not "
+                   "exist, or we may be experiencing technical difficulties.",
+        "MessageData": {}})
+    assert isinstance(missing, NotFoundError)
+    assert "couldn't find the account" in str(missing)
+
+    malformed = error_from_payload({
+        "ErrorCode": 8, "ThrottleSeconds": 0, "ErrorStatus": "ParameterInvalidRange",
+        "Message": "One or more parameters are outside the range of valid values.  Please "
+                   "correct them, and try again.",
+        "MessageData": {"destinyMembershipId": "Not a valid Destiny membership ID"}})
+    assert isinstance(malformed, InvalidInputError)
+    # Bungie names the offending parameter in MessageData; that must reach the reader.
+    assert "destinyMembershipId: Not a valid Destiny membership ID" in str(malformed)
 
 
 def test_origin_header_rejection_points_at_the_app_setting():
