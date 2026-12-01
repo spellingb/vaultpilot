@@ -267,10 +267,16 @@ def create_server(settings: Settings | None = None, ctx: ToolContext | None = No
                         "completed, or all.")] = "in_progress",
         query: Annotated[str, Field(
             description="Text to find in triumph names or descriptions.")] = "",
+        category: Annotated[str | None, Field(
+            description="Only one section of the Triumphs screen, e.g. 'Lifetime' or "
+                        "'Legends'. The result's data.categories lists the sections.")] = None,
     ) -> CallToolResult:
-        """Triumph score, seal/title progress, and triumphs ordered closest-to-done first."""
+        """Triumph score, seal/title progress, and triumphs ordered closest-to-done first.
+
+        Covers the triumphs shown on the in-game Triumphs screen, grouped by its sections.
+        """
         return run(r.get_triumphs, detail=detail, limit=limit, cursor=cursor, status=status,
-                   query=query)
+                   query=query, category=category)
 
     @server.tool(annotations=_READ)
     def recommendations_get(detail: DetailArg = "summary", limit: LimitArg = 25) -> CallToolResult:

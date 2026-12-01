@@ -158,7 +158,7 @@ def _mock_milestones() -> list[Milestone]:
             percent_complete=100 if done else 0,
             start_date="2026-06-23T17:00:00Z", end_date="2026-06-30T17:00:00Z",
             activities=[MilestoneActivity(
-                name="Mock Raid",
+                name="Mock Raid: Standard", complete=done,
                 challenges=[ObjectiveProgress(description="Raid completed",
                                               progress=1 if done else 0, completion_value=1,
                                               complete=done)],
@@ -183,6 +183,7 @@ def _mock_triumphs() -> TriumphSnapshot:
             percent_complete=100 if done else int(100 * progress / target), score=score,
             objectives=[ObjectiveProgress(description="Progress", progress=progress,
                                           completion_value=target, complete=done)],
+            category=extra.pop("category", "Lifetime"),
             **extra,
         )
 
@@ -192,7 +193,7 @@ def _mock_triumphs() -> TriumphSnapshot:
             record(7001, "Mock Raid Master", "in_progress", 9, 10,
                    description="Complete 10 raid encounters."),
             record(7002, "Mock Sharpshooter", "in_progress", 120, 500,
-                   description="Land 500 precision final blows."),
+                   description="Land 500 precision final blows.", category="Legends"),
             record(7003, "Mock Collector", "claimable", 50, 50),
             record(7004, "Mock Veteran", "completed", 1, 1, score=25, title="Veteran"),
             record(7005, "Mock Explorer", "not_started", 0, 30),

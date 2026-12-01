@@ -175,6 +175,8 @@ def _item_row(item: InventoryItem, detail: Detail, *, scope: str = "all") -> dic
         row["type"] = item.type_name
     if item.tier:
         row["tier"] = item.tier
+    if item.gear_tier:
+        row["gear_tier"] = item.gear_tier
     if item.quantity > 1:
         row["quantity"] = item.quantity
     if scope == "all":
@@ -436,6 +438,9 @@ def _milestone_group(group: list[Milestone], detail: Detail) -> dict:
             for m in group
         ],
     }
+    activities = list(dict.fromkeys(a.name for a in first.activities))
+    if activities and activities != [first.name]:
+        row["activities"] = activities  # also tells same-named milestones apart
     if first.rewards:
         row["rewards"] = first.rewards
     if detail == "full":
@@ -500,6 +505,8 @@ def _triumph_row(triumph: Triumph, detail: Detail) -> dict:
     row: dict[str, Any] = {"name": triumph.name, "status": triumph.status,
                            "percent_complete": triumph.percent_complete,
                            "score": triumph.score}
+    if triumph.category:
+        row["category"] = triumph.category
     if triumph.title:
         row["title"] = triumph.title
     return row
@@ -507,17 +514,24 @@ def _triumph_row(triumph: Triumph, detail: Detail) -> dict:
 
 def get_triumphs(ctx: ToolContext, request_id: str = "req-local", detail: Detail = "summary",
                  limit: int = 25, cursor: str | None = None, status: str = "in_progress",
-                 query: str = "") -> dict:
+                 query: str = "", category: str | None = None) -> dict:
     if status not in _TRIUMPH_STATUSES:
         raise InvalidInputError(f"status must be one of: {', '.join(_TRIUMPH_STATUSES)}.")
     ctx.require_configured()
     eff_limit, warnings = normalize_limit(limit)
     snapshot = ctx.profile_service.get_triumphs()
     needle = (query or "").strip().lower()
+    by_category = Counter(t.category or "Other" for t in snapshot.triumphs)
+    wanted = (category or "").strip().lower() or None
+    if wanted and wanted not in {name.lower() for name in by_category}:
+        raise InvalidInputError(f"category {category!r} is not recognised.",
+                                hint=f"Use one of: {', '.join(sorted(by_category))}.")
 
     def keep(triumph: Triumph) -> bool:
         if needle and needle not in triumph.name.lower() and needle not in (
                 triumph.description or "").lower():
+            return False
+        if wanted and (triumph.category or "Other").lower() != wanted:
             return False
         if status == "all":
             return True
@@ -538,6 +552,7 @@ def get_triumphs(ctx: ToolContext, request_id: str = "req-local", detail: Detail
         "score": {"active": snapshot.active_score, "legacy": snapshot.legacy_score,
                   "lifetime": snapshot.lifetime_score},
         "counts": dict(Counter(t.status for t in snapshot.triumphs)),
+        "categories": dict(by_category.most_common()),
         "seals": [s.model_dump(exclude_none=True) for s in seals],
         "items": [_triumph_row(t, detail) for t in page],
         "cursor": next_cursor,
@@ -545,6 +560,10 @@ def get_triumphs(ctx: ToolContext, request_id: str = "req-local", detail: Detail
         "total": len(matching),
     }
     warnings += _more(page, len(matching), next_cursor)
+    if not snapshot.triumphs:
+        warnings.append("No triumphs could be read: the Triumphs section was not found in the "
+                        "downloaded definitions, which may be out of date. "
+                        "manifest_status_get shows their version and age.")
     return envelope(request_id, detail, data, _warnings(ctx, *warnings),
                     **_meta(ctx, snapshot.retrieved_at))
 

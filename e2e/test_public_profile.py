@@ -102,6 +102,10 @@ def test_equipped_gear_resolves_against_real_definitions(profile: dict[str, Any]
     equipped = [i for i in snapshot.items if i.equipped]
     assert not [i.name for i in equipped if i.name.startswith("Unknown item")]
     assert all(i.bucket != "Unknown" for i in equipped)
+    # Only weapons and armor have a power level; a sparrow's Speed or a subclass's ability
+    # stat arrives in the same field and must not be mistaken for one.
+    assert not [(i.name, i.power) for i in equipped
+                if i.power is not None and i.item_type not in ("weapon", "armor")]
     # Every character also has a subclass equipped; it is an item like any other.
     for character_id in characters:
         assert any(i.item_type == "subclass" and i.character_id == character_id
@@ -118,6 +122,8 @@ def test_weekly_milestones(public_ctx: ToolContext, profile: dict[str, Any],
     for row in result["data"]["priorities"] + result["data"]["other_milestones"]:
         assert not row["name"].startswith("Milestone #"), row["name"]  # resolved to a real name
         for entry in row["characters"]:
+            if any(a.get("challenges") or a.get("phases_total") for a in entry["activities"]):
+                assert entry["percent_complete"] is not None, row["name"]  # progress is known
             for activity in entry["activities"]:
                 assert activity["name"] and activity["name"] != "Activity", row["name"]
                 for challenge in activity.get("challenges", []):
@@ -137,7 +143,9 @@ def test_triumphs(public_ctx: ToolContext, profile: dict[str, Any]):
                                                limit=100))
     assert_triumphs(everything["data"])
     assert everything["data"]["total"] == sum(everything["data"]["counts"].values())
-    for row in everything["data"]["items"]:
+    rows = everything["data"]["items"]
+    assert len({row["record_hash"] for row in rows}) == len(rows)  # each triumph listed once
+    for row in rows:
         for objective in row.get("objectives", []):
             assert objective["description"]
 

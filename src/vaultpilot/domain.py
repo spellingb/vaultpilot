@@ -73,7 +73,8 @@ class InventoryItem(BaseModel):
     # Instance state.
     locked: bool = False
     masterwork: bool = False
-    crafted: bool = False
+    crafted_or_enhanced: bool = False  # Bungie uses one flag for crafted and enhanced weapons
+    gear_tier: int | None = None  # 1-5 on tiered gear; absent on older items
     transferable: bool = True
     # Equipping more than one item sharing a label is not allowed (exotics).
     unique_label: str | None = None
@@ -120,6 +121,7 @@ class Quest(BaseModel):
 
 class MilestoneActivity(BaseModel):
     name: str
+    complete: bool | None = None  # None when Bungie reports nothing to judge it by
     challenges: list[ObjectiveProgress] = Field(default_factory=list)
     phases_complete: int | None = None
     phases_total: int | None = None
@@ -147,6 +149,7 @@ class Triumph(BaseModel):
     percent_complete: int
     score: int = 0
     title: str | None = None  # the title this record grants, if it is a seal's record
+    category: str | None = None  # top-level section of the in-game Triumphs screen
     character_id: str | None = None  # set for character-scoped records
     objectives: list[ObjectiveProgress] = Field(default_factory=list)
 

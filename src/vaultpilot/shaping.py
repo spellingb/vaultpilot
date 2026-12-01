@@ -52,11 +52,16 @@ BUCKET_QUESTS = 1345459588
 BUCKET_CONSUMABLES = 1469714392
 
 # DestinyItemComponent.state (ItemState flags)
-STATE_LOCKED, STATE_TRACKED, STATE_MASTERWORK, STATE_CRAFTED = 1, 2, 4, 8
+# Bit 8 is named "Crafted" by Bungie but is also set on weapons that were only *enhanced*.
+STATE_LOCKED, STATE_TRACKED, STATE_MASTERWORK, STATE_CRAFTED_OR_ENHANCED = 1, 2, 4, 8
+# A primary stat is a power level only for weapons (Attack) and armor (Defense). Sparrows
+# report Speed there, subclasses an ability stat, the artifact its power bonus.
+POWER_STATS = frozenset({1480404414, 3897883278})
 # DestinyItemComponent.transferStatus (TransferStatuses flags)
 TRANSFER_NOT_TRANSFERRABLE = 2
 # DestinyRecordComponent.state (DestinyRecordState flags)
-RECORD_REDEEMED, RECORD_OBJECTIVE_NOT_COMPLETED, RECORD_OBSCURED, RECORD_INVISIBLE = 1, 4, 8, 16
+RECORD_REDEEMED, RECORD_REWARD_UNAVAILABLE, RECORD_OBJECTIVE_NOT_COMPLETED = 1, 2, 4
+RECORD_OBSCURED, RECORD_INVISIBLE = 8, 16
 
 # Human names for the GetProfile components we ask for, used in error messages.
 COMPONENT_NAMES = {
@@ -287,7 +292,8 @@ def shape_items(profile: dict[str, Any], defs: Definitions) -> ItemSnapshot:
             bucket=bucket_name,
             bucket_hash=home_bucket or None,
             quantity=_to_int(raw.get("quantity"), 1),
-            power=_to_int(primary.get("value")) if primary.get("value") is not None else None,
+            power=_to_int(primary.get("value"))
+            if _to_int(primary.get("statHash")) in POWER_STATS else None,
             location=location,  # type: ignore[arg-type]
             character_id=character_id,
             equipped=equipped_flag,
@@ -298,7 +304,8 @@ def shape_items(profile: dict[str, Any], defs: Definitions) -> ItemSnapshot:
             class_type=class_type,  # type: ignore[arg-type]
             locked=bool(state & STATE_LOCKED),
             masterwork=bool(state & STATE_MASTERWORK),
-            crafted=bool(state & STATE_CRAFTED),
+            crafted_or_enhanced=bool(state & STATE_CRAFTED_OR_ENHANCED),
+            gear_tier=_to_int(instance.get("gearTier")) or None,
             transferable=transferable,
             unique_label=(definition.get("equippingBlock") or {}).get("uniqueLabel") or None,
         ))
@@ -450,20 +457,30 @@ def shape_milestones(profile: dict[str, Any], defs: Definitions) -> list[Milesto
             quest_defs = definition.get("quests") or {}
 
             activities: list[MilestoneActivity] = []
-            all_objectives: list[ObjectiveProgress] = []
+            parts: list[float] = []  # completion, 0-1, of each activity/quest that reports one
             for activity in raw.get("activities") or []:
                 activity_def = activity_defs.get(_to_int(activity.get("activityHash"))) or {}
                 challenges = [_objective(c.get("objective") or {}, objective_defs)
                               for c in activity.get("challenges") or []]
-                phases = activity.get("phases")
-                all_objectives.extend(challenges)
+                phases = activity.get("phases") or []
+                cleared = sum(1 for p in phases if p.get("complete"))
+                done: bool | None
+                if challenges:
+                    done = all(c.complete for c in challenges)
+                    parts.append(1.0 if done else _percent(challenges) / 100)
+                elif phases:
+                    # No weekly challenge: the encounters cleared this week are the progress.
+                    done = cleared == len(phases)
+                    parts.append(cleared / len(phases))
+                else:
+                    done = None
                 activities.append(MilestoneActivity(
                     name=(_display(activity_def)
                           or (activity_def.get("originalDisplayProperties") or {}).get("name")
                           or "Activity"),
+                    complete=done,
                     challenges=challenges,
-                    phases_complete=sum(1 for p in phases if p.get("complete"))
-                    if phases else None,
+                    phases_complete=cleared if phases else None,
                     phases_total=len(phases) if phases else None,
                 ))
 
@@ -474,9 +491,9 @@ def shape_milestones(profile: dict[str, Any], defs: Definitions) -> list[Milesto
                 quest_name = _display(quest_def)
                 if quest_name:
                     quest_names.append(quest_name)
-                all_objectives.extend(
-                    _objective(o, objective_defs)
-                    for o in (quest.get("status") or {}).get("stepObjectives") or [])
+                status = quest.get("status") or {}
+                steps = [_objective(o, objective_defs) for o in status.get("stepObjectives") or []]
+                parts.append(1.0 if status.get("completed") else _percent(steps) / 100)
 
             reward_names: list[str] = []
             reward_entries: list[dict[str, Any]] = []
@@ -493,14 +510,15 @@ def shape_milestones(profile: dict[str, Any], defs: Definitions) -> list[Milesto
                     if label and label not in reward_names:
                         reward_names.append(label)
 
-            if quests:
-                complete = all((q.get("status") or {}).get("completed") for q in quests)
-            elif all_objectives:
-                complete = all(o.complete for o in all_objectives)
+            percent: int | None
+            if parts:
+                complete = all(part >= 1.0 for part in parts)
+                percent = 100 if complete else min(99, int(round(100 * sum(parts) / len(parts))))
             elif reward_entries:
                 complete = all(e.get("earned") for e in reward_entries)
-            else:
-                complete = False
+                percent = 100 if complete else None
+            else:  # nothing in the payload says either way
+                complete, percent = False, None
 
             name = (_display(definition) or next(iter(quest_names), None)
                     or next((a.name for a in activities if a.name != "Activity"), None)
@@ -513,8 +531,7 @@ def shape_milestones(profile: dict[str, Any], defs: Definitions) -> list[Milesto
                                               "unknown"),  # type: ignore[arg-type]
                 character_id=str(character_id),
                 complete=bool(complete),
-                percent_complete=100 if complete else (
-                    _percent(all_objectives) if all_objectives else None),
+                percent_complete=percent,
                 start_date=raw.get("startDate") or None,
                 end_date=raw.get("endDate") or None,
                 activities=activities,
@@ -524,6 +541,11 @@ def shape_milestones(profile: dict[str, Any], defs: Definitions) -> list[Milesto
 
 
 # --- triumphs ---------------------------------------------------------------
+#
+# Bungie tracks a "record" for far more than the Triumphs screen shows: lore pages,
+# medals, weapon patterns, catalysts, legacy and seasonal bookkeeping. Only the records
+# reachable from the profile's Triumphs root are triumphs as the player knows them, so
+# that tree (not the raw record list) defines what is reported and counted.
 
 
 def _record_objectives(raw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -531,58 +553,148 @@ def _record_objectives(raw: dict[str, Any]) -> list[dict[str, Any]]:
     return raw.get("intervalObjectives") or raw.get("objectives") or []
 
 
-def _record_status(raw: dict[str, Any], objectives: list[ObjectiveProgress]) -> str:
+def _record_finished(raw: dict[str, Any]) -> bool:
+    """Whether a record is done.
+
+    A tiered record is done when every tier is — Bungie leaves the
+    ObjectiveNotCompleted flag set on some fully finished ones, so the tiers decide.
+    Any other record is done once redeemed, or once its objectives are complete.
+    """
+    tiers = raw.get("intervalObjectives") or []
+    if tiers:
+        return all(tier.get("complete") for tier in tiers)
     state = _to_int(raw.get("state"))
+    return bool(state & RECORD_REDEEMED) or not state & RECORD_OBJECTIVE_NOT_COMPLETED
+
+
+def _record_percent(raw: dict[str, Any]) -> int:
+    if _record_finished(raw):
+        return 100
+    tiers = raw.get("intervalObjectives") or []
+    if tiers:  # progress towards the final tier
+        target = _to_int(tiers[-1].get("completionValue"))
+        if target <= 0:
+            return 0
+        return min(99, int(round(100 * _to_int(tiers[-1].get("progress")) / target)))
+    objectives = raw.get("objectives") or []
+    if not objectives:
+        return 0
+    total = 0.0
+    for objective in objectives:
+        target = _to_int(objective.get("completionValue"))
+        if objective.get("complete"):
+            total += 1.0
+        elif target > 0:
+            total += max(0.0, min(_to_int(objective.get("progress")) / target, 1.0))
+    return min(99, int(round(100 * total / len(objectives))))
+
+
+def _record_status(raw: dict[str, Any]) -> str:
+    state = _to_int(raw.get("state"))
+    started = any(_to_int(o.get("progress")) > 0 or o.get("complete")
+                  for o in _record_objectives(raw))
+    tiers = raw.get("intervalObjectives") or []
+    if tiers:
+        reached = sum(1 for tier in tiers if tier.get("complete"))
+        if _to_int(raw.get("intervalsRedeemedCount")) < reached:
+            return "claimable"  # a finished tier's reward has not been collected
+        if reached == len(tiers):
+            return "completed"
+        return "in_progress" if started else "not_started"
     if state & RECORD_REDEEMED:
         return "completed"
     if not state & RECORD_OBJECTIVE_NOT_COMPLETED:
-        return "claimable"
-    return "in_progress" if any(o.progress > 0 or o.complete for o in objectives) else (
-        "not_started")
+        # Finished but never claimed; with no reward on offer there is nothing to claim.
+        return "completed" if state & RECORD_REWARD_UNAVAILABLE else "claimable"
+    return "in_progress" if started else "not_started"
+
+
+def _triumph_categories(defs: Definitions, root_hash: Any) -> dict[int, str]:
+    """Every record on the in-game Triumphs screen -> the top-level category it sits under."""
+    root = defs.get(mf.PRESENTATION_NODE, root_hash) if root_hash else None
+    if not root:
+        return {}
+    children = root.get("children") or {}
+    categories: dict[int, str] = {
+        _to_int(r.get("recordHash")): _display(root) or "Triumphs"
+        for r in children.get("records") or []}
+    # Walk the tree one level at a time; None marks a node that is itself a category.
+    level: dict[int, str | None] = {
+        _to_int(n.get("presentationNodeHash")): None
+        for n in children.get("presentationNodes") or []}
+    seen: set[int] = set()
+    while level:
+        nodes = defs.get_many(mf.PRESENTATION_NODE, level)
+        following: dict[int, str | None] = {}
+        for node_hash, inherited in level.items():
+            node = nodes.get(node_hash)
+            if node is None or node_hash in seen:
+                continue
+            seen.add(node_hash)
+            category = inherited or _display(node) or "Other"
+            below = node.get("children") or {}
+            for record in below.get("records") or []:
+                categories.setdefault(_to_int(record.get("recordHash")), category)
+            for child in below.get("presentationNodes") or []:
+                following.setdefault(_to_int(child.get("presentationNodeHash")), category)
+        level = following
+    return categories
 
 
 def shape_triumphs(profile: dict[str, Any], defs: Definitions) -> TriumphSnapshot:
     profile_records = component(profile, "profileRecords")
     character_records = component(profile, "characterRecords", required=False) or {}
+    account_wide: dict[str, dict[str, Any]] = profile_records.get("records") or {}
+    per_character: dict[str, dict[str, dict[str, Any]]] = {
+        str(cid): data.get("records") or {} for cid, data in character_records.items()}
 
-    sources: list[tuple[str | None, dict[str, dict[str, Any]]]] = [
-        (None, profile_records.get("records") or {})]
-    sources += [(str(cid), data.get("records") or {}) for cid, data in character_records.items()]
+    def state_of(record_hash: int) -> tuple[str | None, dict[str, Any]] | None:
+        """A record's state. Character-scoped records exist once per character; the one
+        furthest along is the one worth reporting."""
+        key = str(record_hash)
+        if key in account_wide:
+            return None, account_wide[key]
+        candidates = [(cid, records[key]) for cid, records in per_character.items()
+                      if key in records]
+        if not candidates:
+            return None
+        return max(candidates,
+                   key=lambda c: (_record_finished(c[1]), _record_percent(c[1])))
 
-    record_defs = defs.get_many(mf.RECORD, {_to_int(h) for _, recs in sources for h in recs})
+    def finished(record_hash: int) -> bool:
+        found = state_of(record_hash)
+        return found is not None and _record_finished(found[1])
+
+    categories = _triumph_categories(defs, profile_records.get("recordCategoriesRootNodeHash"))
+    located = {h: found for h in categories if (found := state_of(h)) is not None}
+    record_defs = defs.get_many(mf.RECORD, located)
     objective_defs = defs.get_many(
-        mf.OBJECTIVE,
-        _objective_hashes(_record_objectives(r) for _, recs in sources for r in recs.values()))
+        mf.OBJECTIVE, _objective_hashes(_record_objectives(raw) for _, raw in located.values()))
 
     triumphs: list[Triumph] = []
-    done_by_hash: dict[int, bool] = {}
-    for character_id, records in sources:
-        for key, raw in records.items():
-            record_hash = _to_int(key)
-            state = _to_int(raw.get("state"))
-            finished = not state & RECORD_OBJECTIVE_NOT_COMPLETED
-            done_by_hash[record_hash] = done_by_hash.get(record_hash, False) or finished
-            definition = record_defs.get(record_hash)
-            if not definition or state & RECORD_INVISIBLE:
-                continue
-            hidden = bool(state & RECORD_OBSCURED) and not finished
-            name = "Secret Triumph" if hidden else _display(definition)
-            if not name:
-                continue
-            objectives = [_objective(o, objective_defs) for o in _record_objectives(raw)]
-            status = _record_status(raw, objectives)
-            titles = (definition.get("titleInfo") or {}).get("titlesByGender") or {}
-            triumphs.append(Triumph(
-                record_hash=record_hash,
-                name=name,
-                description=None if hidden else _display(definition, "description"),
-                status=status,  # type: ignore[arg-type]
-                percent_complete=100 if finished else _percent(objectives),
-                score=_to_int((definition.get("completionInfo") or {}).get("ScoreValue")),
-                title=next(iter(titles.values()), None),
-                character_id=character_id,
-                objectives=objectives,
-            ))
+    for record_hash, (character_id, raw) in located.items():
+        definition = record_defs.get(record_hash)
+        state = _to_int(raw.get("state"))
+        if not definition or state & RECORD_INVISIBLE:
+            continue
+        done = _record_finished(raw)
+        hidden = bool(state & RECORD_OBSCURED) and not done
+        name = "Secret Triumph" if hidden else _display(definition)
+        if not name:
+            continue
+        titles = (definition.get("titleInfo") or {}).get("titlesByGender") or {}
+        triumphs.append(Triumph(
+            record_hash=record_hash,
+            name=name,
+            description=None if hidden else _display(definition, "description"),
+            status=_record_status(raw),  # type: ignore[arg-type]
+            percent_complete=_record_percent(raw),
+            score=_to_int((definition.get("completionInfo") or {}).get("ScoreValue")),
+            title=next(iter(titles.values()), None),
+            category=categories[record_hash],
+            character_id=character_id,
+            objectives=[_objective(o, objective_defs) for o in _record_objectives(raw)],
+        ))
 
     seals: list[SealProgress] = []
     root = defs.get(mf.PRESENTATION_NODE, profile_records.get("recordSealsRootNodeHash"))
@@ -601,11 +713,11 @@ def shape_triumphs(profile: dict[str, Any], defs: Definitions) -> TriumphSnapsho
         completion_hash = _to_int(seal.get("completionRecordHash"))
         titles = ((completion_defs.get(completion_hash) or {}).get("titleInfo") or {}).get(
             "titlesByGender") or {}
-        completed = sum(1 for h in children if done_by_hash.get(h))
+        completed = sum(1 for h in children if finished(h))
         seals.append(SealProgress(
             name=_display(seal) or "Seal",
             title=next(iter(titles.values()), None),
-            complete=done_by_hash.get(completion_hash, False)
+            complete=finished(completion_hash)
             or (bool(children) and completed == len(children)),
             records_completed=completed,
             records_total=len(children),

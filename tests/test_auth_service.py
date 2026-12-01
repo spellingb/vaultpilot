@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -122,7 +123,7 @@ def test_doctor_passes_on_a_working_setup(live_ctx: ToolContext, capsys):
     assert "FixtureGuardian#0042 on steam" in out
     assert "Warlock 2008, Titan 1970" in out
     assert "vault 8/1300" in out
-    assert "2 quests/bounties, 5 milestones, 29 triumphs" in out
+    assert "2 quests/bounties, 5 milestones, 11 triumphs" in out
     assert "FAIL" not in out
     assert "ACCESS-LIVE" not in out
 
@@ -216,7 +217,7 @@ def test_authorize_cli_full_flow(cli_env, monkeypatch, capsys, bungie: FakeBungi
     assert "client_id=12345&response_type=code&state=STATE123" in out
     assert f"Tokens saved to {cli_env / 'tokens.json'}" in out
     assert "Bungie account: FixtureGuardian#0042 (steam)" in out
-    assert "ready: 211 definitions" in out
+    assert re.search(r"ready: \d+ definitions, version fixture\.", out)
     assert ACCESS_TOKEN not in out and "one-time-code" not in out and "shh" not in out
     # The server will find both the token and the definitions in the same home folder.
     assert (cli_env / "tokens.json").is_file()

@@ -325,14 +325,15 @@ variability.
 
 ## 15. What remains
 
-1. **First run against a real account.** Everything Bungie-side is tested against a fake
-   API built from real definitions and a synthetic profile (and the manifest pipeline
-   against the live service), but the OAuth round trip, a real `GetProfile`, and real
-   transfers/equips have not been exercised with real credentials. The live suite in
-   `e2e/` (`pytest e2e -rs`, also run nightly by `live-e2e.yml`) is built for exactly
-   this: an API key covers public profile reads, a sign-in the rest, and an opt-in flag
-   one transfer round trip. Fix anything a real payload shakes out in `shaping.py` and
-   add it to the fixtures.
+1. **First run with a real sign-in.** The live suite in `e2e/` (`pytest e2e -rs`, also
+   run nightly by `live-e2e.yml`) has run with a real API key against a real public
+   profile: account, equipped gear, milestones, triumphs and Bungie's error behaviour
+   are verified, and that run reshaped several rules (power only from Attack/Defense,
+   the crafted-or-enhanced flag, raid progress by encounters, tiered triumphs, triumphs
+   scoped to the in-game tree). Still unexercised with real credentials: the OAuth
+   round trip, the private components (vault, carried items, currencies, quests) and
+   real transfers/equips. The same suite covers them once a sign-in exists; fix anything
+   a real payload shakes out in `shaping.py` and mirror it in the fixtures.
 2. **Possible next features**, none required for the above:
    - Item detail (perks, stats) via `GetItem` — list tools deliberately stay light.
    - `SetItemLockState`, `PullFromPostmaster`, loadouts.

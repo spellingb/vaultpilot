@@ -66,6 +66,7 @@ def assert_character_loadout(character_id: str, class_type: str, snapshot: ItemS
         assert item.item_instance_id, where
         assert item.location == "character", where
         assert item.power is not None and item.power > 0, where
+        assert item.gear_tier is None or 1 <= item.gear_tier <= 5, where
         assert item.tier in TIERS, where
         assert item.type_name, where
         if item.bucket_hash in WEAPON_SLOTS:
@@ -110,12 +111,20 @@ def assert_triumphs(data: dict[str, Any]) -> None:
     assert set(data["counts"]) <= TRIUMPH_STATUSES
     # Bungie reports a state for every record in the game, so even a new account has plenty.
     assert sum(data["counts"].values()) > 100, data["counts"]
+    # Triumphs come from the in-game Triumphs screen, grouped by its sections.
+    assert data["categories"] and sum(data["categories"].values()) == sum(data["counts"].values())
+    assert all(row.get("category", "Other") in data["categories"] for row in data["items"])
     percents = [row["percent_complete"] for row in data["items"]]
     assert percents == sorted(percents, reverse=True)
     for row in data["items"]:
         assert row["name"], row
         assert row["status"] in TRIUMPH_STATUSES, row
         assert 0 <= row["percent_complete"] <= 100, row
+        # 100% and a finished status go together, tier rewards aside.
+        if row["status"] == "completed":
+            assert row["percent_complete"] == 100, row
+        if row["status"] in ("in_progress", "not_started"):
+            assert row["percent_complete"] < 100, row
     assert data["seals"], "expected seal (title) progress"
     for seal in data["seals"]:
         assert seal["name"], seal

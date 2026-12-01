@@ -145,6 +145,29 @@ def test_unknown_character_lists_the_valid_ids(live_ctx: ToolContext):
     assert WARLOCK in (err.value.hint or "") and "titan" in (err.value.hint or "")
 
 
+def test_only_weapons_and_armor_report_a_power_level(live_ctx: ToolContext):
+    """Seen on a real profile: sparrows put Speed in the same field, subclasses an ability."""
+    rows = r.get_character_inventory(live_ctx, WARLOCK, limit=100, detail="full")["data"]["items"]
+    by_name = {row["name"]: row for row in rows}
+    assert "power" not in by_name["Fast Track"]  # a sparrow; the fixture gives it Speed 160
+    assert "power" not in by_name["Dawnblade"]  # a subclass
+    assert by_name["Fatebringer"]["power"] == 2003
+    assert not [i["name"] for i in r.search_items(live_ctx, min_power=1, limit=100)["data"][
+        "items"] if i["type"] in ("Vehicle", "Warlock Subclass")]
+
+
+def test_gear_tier_and_enhanced_flag(live_ctx: ToolContext):
+    rows = r.get_character_inventory(live_ctx, WARLOCK, limit=100, detail="full")["data"]["items"]
+    by_name = {row["name"]: row for row in rows}
+    assert by_name["Fatebringer"]["gear_tier"] == 5
+    assert "gear_tier" not in by_name["Sunshot"]  # older gear has no tier
+    # Bungie sets one flag for crafted and for enhanced weapons; the field says so.
+    assert by_name["Falling Guillotine"]["crafted_or_enhanced"] is True
+    assert by_name["Fatebringer"]["crafted_or_enhanced"] is False
+    summary = r.get_character_inventory(live_ctx, WARLOCK, limit=1)["data"]["items"][0]
+    assert summary["gear_tier"] == 5
+
+
 # --- search ---
 
 def test_search_matches_names_and_types_across_all_locations(live_ctx: ToolContext):
@@ -262,45 +285,135 @@ def test_weekly_priorities_full_detail_and_filters(live_ctx: ToolContext):
     assert [p["name"] for p in shown["data"]["priorities"]] == ["The Desert Perpetual"]
 
 
+def test_weekly_summary_names_activities_so_same_named_milestones_differ(live_ctx: ToolContext):
+    rows = {p["name"]: p for p in r.get_weekly_priorities(live_ctx)["data"]["priorities"]}
+    assert rows["The Desert Perpetual"]["activities"] == ["The Desert Perpetual: Standard"]
+    assert "activities" not in rows["Weekly Clan Engrams"]
+
+
+def test_raid_without_a_weekly_challenge_is_judged_by_encounters_cleared(
+        live_ctx: ToolContext, bungie: FakeBungie):
+    """Most raid milestones on a real profile carry no challenge, only encounter phases."""
+    activity = bungie.profile["characterProgressions"]["data"][WARLOCK]["milestones"][
+        "3181387331"]["activities"][0]  # Last Wish
+    activity["challenges"] = []
+    for cleared, expected in ((0, (False, 0)), (2, (False, 40)), (5, (True, 100))):
+        for n, phase in enumerate(activity["phases"]):
+            phase["complete"] = n < cleared
+        live_ctx.profile_service._api.invalidate()
+        rows = r.get_weekly_priorities(live_ctx, detail="full", include_completed=True)["data"]
+        entry = next(p for p in rows["priorities"] if p["name"] == "Last Wish")["characters"][0]
+        assert (entry["complete"], entry["percent_complete"]) == expected
+        assert entry["activities"][0]["complete"] is expected[0]
+        assert entry["activities"][0]["phases_complete"] == cleared
+
+
 # --- triumphs ---
+#
+# The fixture's records reproduce the flag combinations seen on a real profile.
+
+def all_triumphs(ctx: ToolContext) -> list[dict]:
+    return r.get_triumphs(ctx, status="all", detail="full", limit=100)["data"]["items"]
+
+
+def status_of(ctx: ToolContext) -> dict[str, tuple[str, int]]:
+    return {t["name"]: (t["status"], t["percent_complete"]) for t in all_triumphs(ctx)}
+
+
+def test_triumphs_cover_only_the_in_game_triumphs_screen(live_ctx: ToolContext):
+    data = r.get_triumphs(live_ctx, status="all", limit=100)["data"]
+    assert data["score"] == {"active": 18250, "legacy": 42100, "lifetime": 60350}
+    assert data["categories"] == {"Lifetime": 8, "Legends": 2, "Monument of Triumph": 1}
+    assert data["counts"] == {"completed": 5, "in_progress": 2, "claimable": 2,
+                              "not_started": 2}
+    assert data["total"] == 11 == sum(data["counts"].values())
+    listed = names(data["items"])
+    # Bungie keeps "records" for far more than triumphs (badges, lore, catalysts, seals'
+    # bookkeeping). The profile holds 37 of them; a finished one outside the Triumphs
+    # tree must not be listed or counted as claimable.
+    assert "Forged in Fire" not in listed
+    assert "Raids" not in listed  # the record behind the Rivensbane title
+
 
 def test_triumphs_default_view_is_in_progress_closest_first(live_ctx: ToolContext):
     data = r.get_triumphs(live_ctx)["data"]
-    assert data["score"] == {"active": 18250, "legacy": 42100, "lifetime": 60350}
-    assert data["counts"] == {"completed": 15, "in_progress": 3, "not_started": 10,
-                              "claimable": 1}
-    assert all(t["status"] == "in_progress" for t in data["items"])
-    percents = [t["percent_complete"] for t in data["items"]]
-    assert percents == sorted(percents, reverse=True)
+    assert [(t["name"], t["percent_complete"], t["category"]) for t in data["items"]] == [
+        ("Munitions Variety Pack", 50, "Lifetime"), ("Triumphant", 15, "Lifetime")]
     # Summary lists only seals still in progress.
     assert data["seals"] == [{"name": "Star Baker", "title": "Star Baker", "complete": False,
                               "records_completed": 2, "records_total": 12}]
 
 
-def test_triumphs_status_filter_query_and_seals(live_ctx: ToolContext):
-    claimable = r.get_triumphs(live_ctx, status="claimable", detail="full")["data"]
-    assert [(t["name"], t["title"]) for t in claimable["items"]] == [("Raids", "Rivensbane")]
-    assert {s["name"]: s["complete"] for s in claimable["seals"]} == {
-        "Star Baker": False, "The Pantheon": True}
-    assert r.get_triumphs(live_ctx, status="all")["data"]["total"] == 29
-    assert r.get_triumphs(live_ctx, status="incomplete")["data"]["total"] == 13
-    assert names(r.get_triumphs(live_ctx, status="all", query="scepter")["data"]["items"]) == [
-        "Ager's Scepter Catalyst"]
+def test_triumph_status_follows_the_record_flags(live_ctx: ToolContext):
+    status = status_of(live_ctx)
+    assert status["Munitions Variety Pack"] == ("in_progress", 50)
+    assert status["Sweet Spotter"] == ("not_started", 0)
+    assert status["Welcome to the Party"] == ("claimable", 100)  # finished, never redeemed
+    assert status["Clan Up"] == ("completed", 100)  # redeemed
+    # Finished with Bungie's "reward unavailable" flag: there is nothing to claim.
+    assert status["Love Your Friends"] == ("completed", 100)
+    # Redeemed long ago; Bungie no longer reports objectives for it.
+    assert status["Prophecy Dungeon Solo"] == ("completed", 100)
+
+
+def test_tiered_triumphs_are_judged_by_their_tiers(live_ctx: ToolContext):
+    status = status_of(live_ctx)
+    # Every tier reached — although Bungie leaves "objective not completed" set on it.
+    assert status["Path to Power"] == ("completed", 100)
+    # One tier reached and redeemed; percent is progress towards the last tier (3000/20000).
+    assert status["Triumphant"] == ("in_progress", 15)
+    # Two tiers reached, one redeemed: a reward is waiting though the last tier is not done.
+    assert status["Fallen Slayer"] == ("claimable", 60)
+
+
+def test_triumph_filters(live_ctx: ToolContext):
+    legends = r.get_triumphs(live_ctx, status="all", category="legends")["data"]
+    assert legends["total"] == 2 and {t["category"] for t in legends["items"]} == {"Legends"}
+    assert names(r.get_triumphs(live_ctx, status="claimable")["data"]["items"]) == [
+        "Welcome to the Party", "Fallen Slayer"]
+    assert r.get_triumphs(live_ctx, status="incomplete")["data"]["total"] == 4
+    assert names(r.get_triumphs(live_ctx, status="all", query="vistas")["data"]["items"]) == [
+        "Worlds: Vistas"]
     with pytest.raises(InvalidInputError):
         r.get_triumphs(live_ctx, status="finished")
+    with pytest.raises(InvalidInputError) as err:
+        r.get_triumphs(live_ctx, category="Raids")
+    assert "Legends" in (err.value.hint or "")
 
 
 def test_hidden_and_internal_triumphs_are_not_revealed(live_ctx: ToolContext):
-    everything = r.get_triumphs(live_ctx, status="all", limit=100, detail="full")["data"]["items"]
+    everything = all_triumphs(live_ctx)
     secret = [t for t in everything if t["name"] == "Secret Triumph"]
     assert len(secret) == 1 and "description" not in secret[0]
-    # The fixture also has an "invisible" record; it must not be listed at all (30 defs, 29 shown).
-    assert len(everything) == 29
+    listed = names(everything)
+    assert "Prophecy Complete" not in listed  # the secret one's real name
+    assert "Prophecy Dungeon Flawless" not in listed  # flagged invisible by the game
 
 
-def test_character_scoped_triumph_carries_its_character(live_ctx: ToolContext):
-    row = r.get_triumphs(live_ctx, query="Ager's", detail="full")["data"]["items"][0]
-    assert row["character_id"] == WARLOCK
+def test_character_scoped_triumph_is_listed_once_for_the_character_furthest_along(
+        live_ctx: ToolContext):
+    rows = [t for t in all_triumphs(live_ctx) if t["name"] == "Worlds: Vistas"]
+    # In progress on the Warlock, finished on the Titan: one row, the Titan's.
+    assert len(rows) == 1
+    assert (rows[0]["character_id"], rows[0]["status"]) == (TITAN, "completed")
+
+
+def test_seal_progress(live_ctx: ToolContext):
+    seals = r.get_triumphs(live_ctx, detail="full")["data"]["seals"]
+    assert {s["name"]: (s["title"], s["complete"], s["records_completed"], s["records_total"])
+            for s in seals} == {"Star Baker": ("Star Baker", False, 2, 12),
+                                "The Pantheon": ("Godsbane", True, 12, 12)}
+
+
+def test_triumphs_fall_back_gracefully_when_the_tree_is_unknown(live_ctx: ToolContext,
+                                                               bungie: FakeBungie):
+    bungie.profile["profileRecords"]["data"]["recordCategoriesRootNodeHash"] = 42
+    result = r.get_triumphs(live_ctx, status="all")
+    data = result["data"]
+    assert data["total"] == 0 and data["items"] == []
+    assert data["score"]["active"] == 18250  # the rest of the answer is still there
+    # ...and the empty list says why, instead of reading as "you have no triumphs".
+    assert any("definitions" in w and "out of date" in w for w in result["warnings"])
 
 
 # --- efficiency ---

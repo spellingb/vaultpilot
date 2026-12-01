@@ -140,7 +140,7 @@ with a `code`, `message` and usually a `hint` saying what to do.
 | `get_currencies` | Glimmer, Bright Dust, …; `detail="full"` adds upgrade materials. |
 | `get_quests` | Quests and bounties with progress; nearly finished and tracked ones first. |
 | `get_weekly_priorities` | Weekly/daily milestones still open per character, with the reset time. |
-| `get_triumphs` | Triumph score, seal/title progress, and triumphs closest to completion. |
+| `get_triumphs` | Triumph score, seal/title progress, and the triumphs on the in-game Triumphs screen, closest to completion first (filter by `status`, `category`, `query`). |
 | `recommendations_get` | Conservative, evidence-backed suggestions (power upgrades, open objectives, storage). Advisory only. |
 | `transfer_item` | Move one item to the vault or to a character. **Changes your inventory.** |
 | `equip_item` | Equip an item a character is carrying. **Changes your loadout.** |
@@ -286,16 +286,20 @@ you want them in CI anyway, the suite accepts `BUNGIE_CLIENT_ID`,
 
 ## What has and has not been verified
 
-- **Against the live Bungie API:** the definitions (manifest) pipeline end to end, and
-  how Bungie reports errors (missing/invalid API key, missing sign-in, bad token
-  requests).
+- **Against the live Bungie API, with a real API key and a real public profile**
+  (`pytest e2e`): the definitions pipeline; how Bungie reports errors (missing or bad
+  key, missing sign-in, unknown and malformed account ids); player lookup and Cross Save
+  handling; and, through the real tools and the MCP layer, the account summary, equipped
+  gear, weekly milestones and triumphs. That first real run found and fixed several
+  things a synthetic account could not: non-gear stats mistaken for power, the
+  crafted/enhanced flag, raid progress by encounters, tiered triumphs, and triumphs
+  scoped to the in-game Triumphs screen rather than every record Bungie keeps.
 - **Against a fake Bungie in the test suite** (real definition data, a synthetic account
-  built from real item, milestone and triumph hashes): everything else — the OAuth
-  exchange and refresh, reading and shaping a profile, every tool, both write actions and
+  built from real hashes and shaped like the real payloads): everything else — the OAuth
+  exchange and refresh, vault/inventory/currency/quest reads, both write actions and
   their guardrails, and the MCP protocol layer including a real stdio subprocess.
-- **Not yet exercised with real credentials:** the OAuth round trip, reading a real
-  profile, and real transfers/equips. These follow Bungie's documented request and
-  response formats, but a first run against a real account is the real test. The
-  [live suite](#live-end-to-end-tests) is how to run it: `pytest e2e -rs` with an API
-  key covers public profile reads, a sign-in adds the rest, and
-  `VAULTPILOT_E2E_ALLOW_WRITES=1` adds a transfer there and back.
+- **Not yet exercised with a real sign-in:** the OAuth round trip, the private parts of
+  a profile (vault, carried items, currencies, quests), and real transfers/equips. The
+  [live suite](#live-end-to-end-tests) covers these as soon as you have signed in on
+  your machine: `pytest e2e -rs`, plus `VAULTPILOT_E2E_ALLOW_WRITES=1` for one transfer
+  there and back.
