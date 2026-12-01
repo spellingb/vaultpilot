@@ -34,8 +34,8 @@ jobs:
       BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
       VAULTPILOT_E2E_BUNGIE_NAME: ${{ secrets.VAULTPILOT_E2E_BUNGIE_NAME }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip

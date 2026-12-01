@@ -265,9 +265,12 @@ values. A run during Bungie maintenance is skipped, not failed.
 
 ### Running it automatically
 
-`.github/workflows/live-e2e.yml` runs the suite every night and on demand (**Actions →
-Live E2E → Run workflow**). To enable it, add repository secrets under **Settings →
-Secrets and variables → Actions**:
+`.github/workflows/live-e2e.yml` runs the suite every night, on demand (**Actions →
+Live E2E → Run workflow**), and whenever the live tests themselves change. GitHub only
+schedules workflows, and only offers the Run button, for workflow files on the default
+branch — so the nightly run starts once this is merged to `master`. To give it
+credentials, add repository secrets under **Settings → Secrets and variables →
+Actions**:
 
 - `BUNGIE_API_KEY` — your Bungie application's API key.
 - `VAULTPILOT_E2E_BUNGIE_NAME` — optional; your Bungie Name, e.g. `Guardian#1234`.
