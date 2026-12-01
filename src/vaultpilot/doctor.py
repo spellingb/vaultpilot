@@ -13,13 +13,14 @@ from __future__ import annotations
 import argparse
 import importlib.metadata
 import json
+import os
 import platform
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
 from . import __version__
-from .config import Settings, load_settings
+from .config import ENV_FILE_VAR, Settings, load_settings
 from .envelope import VaultPilotError
 from .runtime import build_context, configure_logging
 from .tools.registry import ToolContext
@@ -66,10 +67,17 @@ def _describe_setup(settings: Settings, report: Report) -> None:
     report.line(OK, "VaultPilot", f"{__version__} on Python {platform.python_version()}, "
                                   f"MCP SDK {mcp_version}")
     env_file = settings.env_file_used
-    report.line(OK if env_file else WARN, "Configuration file",
-                str(env_file) if env_file else
-                f"no .env found (looked in the current folder, the project folder and "
-                f"{settings.home_dir}); using environment variables only")
+    explicit = os.environ.get(ENV_FILE_VAR)
+    if env_file:
+        report.line(OK, "Configuration file", str(env_file))
+    elif explicit:
+        report.line(WARN, "Configuration file",
+                    f"{ENV_FILE_VAR}={explicit} does not exist; using environment "
+                    "variables only")
+    else:
+        report.line(WARN, "Configuration file",
+                    "no .env found (looked in the current folder, the project folder and "
+                    f"{settings.home_dir}); using environment variables only")
     report.line(OK, "Local data folder",
                 f"{settings.home_dir} (tokens: {settings.token_path.name}, "
                 f"definitions: {settings.manifest_dir.name}/)")

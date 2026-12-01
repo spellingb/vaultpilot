@@ -28,6 +28,7 @@ import logging
 import os
 import sqlite3
 import threading
+import time
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -133,6 +134,8 @@ TABLES: dict[str, tuple[str, ...] | None] = {
 
 _EMPTY = (None, "", [], {})
 _INSERT_BATCH = 2000
+_KEEP_RECENT_SECONDS = 600
+_RETRY_AFTER_FAILURE = timedelta(minutes=5)
 
 
 def utc_now() -> datetime:
@@ -297,7 +300,7 @@ class Manifest:
         user_agent: str = "",
         now: Callable[[], datetime] = utc_now,
     ) -> None:
-        self._dir = Path(cache_dir)
+        self._dir = Path(cache_dir).expanduser().absolute()
         self._http = http or httpx.Client(
             timeout=httpx.Timeout(60.0, connect=10.0), follow_redirects=True
         )
@@ -309,8 +312,10 @@ class Manifest:
         self._state_lock = threading.Lock()  # guards the fields below
         self._index: dict[str, Any] | None = None
         self._index_loaded = False
+        self._index_stamp: tuple[int, int] | None = None
         self._progress: str | None = None
         self._last_error: str | None = None
+        self._retry_not_before: datetime | None = None  # back-off after a failed update check
         self._refresh_lock = threading.Lock()  # one refresh/build at a time
         self._refresh_thread: threading.Thread | None = None
         self._local = threading.local()
@@ -323,10 +328,24 @@ class Manifest:
     def _index_path(self) -> Path:
         return self._dir / "index.json"
 
-    def _load_index(self) -> dict[str, Any] | None:
-        """The current index if it describes a usable database for this config."""
+    def _stamp(self) -> tuple[int, int] | None:
+        """Cheap fingerprint of the index file (changes whenever it is rewritten)."""
+        try:
+            stat = self._index_path.stat()
+        except OSError:
+            return None
+        return stat.st_mtime_ns, stat.st_size
+
+    def _load_index(self, *, reload: bool = False) -> dict[str, Any] | None:
+        """The current index if it describes a usable database for this config.
+
+        The parsed index is kept in memory and re-read whenever the file changes:
+        another process (the authorize CLI, the doctor) may rebuild the cache while
+        the server is running.
+        """
+        stamp = self._stamp()
         with self._state_lock:
-            if self._index_loaded:
+            if self._index_loaded and not reload and stamp == self._index_stamp:
                 return self._index
         index: dict[str, Any] | None = None
         try:
@@ -341,17 +360,24 @@ class Manifest:
         except (OSError, ValueError):
             index = None
         with self._state_lock:
+            switched = (self._index or {}).get("database") != (index or {}).get("database")
             self._index = index
             self._index_loaded = True
+            self._index_stamp = stamp
+        if switched:
+            with self._cache_lock:
+                self._cache.clear()
         return index
 
     def _write_index(self, index: dict[str, Any]) -> None:
-        tmp = self._index_path.with_suffix(".json.tmp")
+        tmp = self._index_path.with_name(f"index.json.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(index, indent=2), encoding="utf-8")
         os.replace(tmp, self._index_path)
+        stamp = self._stamp()
         with self._state_lock:
             self._index = index
             self._index_loaded = True
+            self._index_stamp = stamp
         with self._cache_lock:
             self._cache.clear()
 
@@ -401,6 +427,8 @@ class Manifest:
             index = self._load_index()
             if index is not None and not force and not self._check_due(index):
                 return self.status()
+            with self._state_lock:
+                self._progress = "checking Bungie for the current version"
             try:
                 remote = self._fetch_remote_index()
                 paths = self._table_paths(remote)
@@ -416,11 +444,13 @@ class Manifest:
                     self._build(str(remote.get("version")), paths)
                 with self._state_lock:
                     self._last_error = None
+                    self._retry_not_before = None
             except Exception as exc:
                 message = str(exc) or type(exc).__name__
                 with self._state_lock:
                     self._last_error = message
                     self._progress = None
+                    self._retry_not_before = self._now() + _RETRY_AFTER_FAILURE
                 if index is None:
                     if isinstance(exc, (UpstreamError, ConfigError)):
                         raise
@@ -459,7 +489,11 @@ class Manifest:
         """
         index = self._load_index()
         if index is not None:
-            if self._check_due(index):
+            with self._state_lock:
+                backing_off = (self._retry_not_before is not None
+                               and self._now() < self._retry_not_before)
+            if self._check_due(index) and not backing_off:
+                # Stale-while-revalidate: answer from the cache, update behind the scenes.
                 self.start_background_refresh()
             return
         self.start_background_refresh()
@@ -551,12 +585,25 @@ class Manifest:
                 hint="Retry shortly; manifest_status_get shows progress.",
                 retry_after=10.0,
             )
-        path = str(self._dir / index["database"])
+        path = self._dir / index["database"]
         if getattr(self._local, "path", None) != path:
             old = getattr(self._local, "conn", None)
             if old is not None:
                 old.close()
-            self._local.conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+                self._local.conn = self._local.path = None
+            try:
+                conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
+                conn.execute("SELECT 1 FROM defs LIMIT 1").fetchone()
+            except sqlite3.Error as exc:
+                # The database vanished or is unreadable: forget it so the next call rebuilds.
+                with self._state_lock:
+                    self._index, self._index_loaded = None, True
+                raise ManifestUnavailableError(
+                    "The local Destiny definitions cache is unreadable and will be rebuilt.",
+                    hint="Retry in a few seconds.",
+                    retry_after=10.0,
+                ) from exc
+            self._local.conn = conn
             self._local.path = path
         return self._local.conn
 
@@ -589,7 +636,7 @@ class Manifest:
         if not tables:
             raise ConfigError(
                 f"Bungie has no definitions for language {self._language!r}.",
-                hint="Set MANIFEST_LANGUAGE to one of: " + ", ".join(sorted(by_language)),
+                hint="Available languages: " + ", ".join(sorted(by_language)),
             )
         missing = [t for t in TABLES if t not in tables]
         if missing:
@@ -604,8 +651,8 @@ class Manifest:
         ).hexdigest()[:12]
         # Every build gets its own file name: a database that some process still has
         # open is never overwritten (which Windows would refuse anyway).
-        db_name = f"definitions-{digest}-{int(self._now().timestamp())}.sqlite3"
-        tmp_path = self._dir / f"{db_name}.{os.getpid()}.tmp"
+        db_name = f"definitions-{digest}-{int(self._now().timestamp())}-{os.getpid()}.sqlite3"
+        tmp_path = self._dir / f"{db_name}.tmp"
         tmp_path.unlink(missing_ok=True)
 
         counts: dict[str, int] = {}
@@ -675,9 +722,17 @@ class Manifest:
         return count
 
     def _remove_old_databases(self, keep: str) -> None:
+        """Delete superseded databases, sparing recent ones.
+
+        A database only minutes old may have just been built by another process
+        whose index write is about to land; it is cleaned up by a later build.
+        """
+        cutoff = time.time() - _KEEP_RECENT_SECONDS
         for path in self._dir.glob("definitions-*.sqlite3*"):
-            if path.name != keep:
-                try:
+            if path.name == keep:
+                continue
+            try:
+                if path.stat().st_mtime < cutoff:
                     path.unlink()
-                except OSError:  # still open elsewhere (Windows); removed on a later build
-                    pass
+            except OSError:  # still open elsewhere (Windows), or already gone
+                pass

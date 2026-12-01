@@ -17,6 +17,14 @@ ClassType = Literal["titan", "hunter", "warlock", "unknown"]
 ItemLocation = Literal["vault", "character", "postmaster"]
 RecommendationCategory = Literal["vault_hygiene", "power_progression", "objective_priorities"]
 
+# The vocabulary of ``InventoryItem.item_type`` (and of the tools' item_type filter).
+ITEM_KINDS = frozenset({
+    "weapon", "armor", "ghost", "vehicle", "ship", "emblem", "subclass", "engram",
+    "consumable", "material", "mod", "currency", "quest", "bounty", "finisher", "emote",
+    "seasonal_artifact", "clan_banner", "aura", "package", "pattern", "wrapper", "message",
+    "mission_reward", "other",
+})
+
 
 class AccountRef(BaseModel):
     membership_type: MembershipType

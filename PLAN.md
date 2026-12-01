@@ -5,19 +5,23 @@
 > official [Bungie.net API](https://bungie-net.github.io/) — reading private data
 > *and* performing guarded item transfers/equips on the user's behalf.
 
-**Status:** Greenfield (Python). The repo contains `README.md`, this plan, and the
-credential scaffolding (`.env.example`, `.gitignore`). There is no Python connector
-code yet — this document is the build plan, not a record of work done.
+**Status (v0.2.0):** Milestones M0–M7 are implemented. The server runs on the current
+MCP SDK, reads live data through the Bungie API, and performs guarded transfers/equips.
+See §8 for what each milestone delivered and §15 for what remains — chiefly a first run
+against a real account, which needs the owner's Bungie application and sign-in. The
+README is the user-facing setup guide; this document is the design and its history.
 
 > **A note on the `feat/mock-foundation-phase1-2` branch.** That branch holds a
 > well-built *TypeScript* mock-first foundation (10 tool contracts, tests, two strong
-> design docs). We are **not building on it** — we stay Python/FastMCP — but we have
+> design docs). We are **not building on it** — we stay on Python and the official MCP
+> SDK — but we have
 > **harvested its design**: the response envelope, the response-size policy, the
 > mock-first phasing, the recommendation guardrails, and the OAuth scope correction
 > below all come from it. The branch stays on the remote as a design reference.
 
 - **Language / runtime:** Python (3.11+)
-- **MCP framework:** [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (`FastMCP`)
+- **MCP framework:** [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+  2.x (`MCPServer`; it was called `FastMCP` in 1.x, which this plan originally targeted)
 - **Transport:** local **stdio** (decided — see §7)
 - **Auth:** Full Bungie OAuth2 (Authorization Code flow) so the server reads the
   signed-in user's *own* private inventory/vault **and** can move/equip their items.
@@ -28,13 +32,11 @@ code yet — this document is the build plan, not a record of work done.
 
 ---
 
-## 1. Why "not functional" today
+## 1. Where this started
 
-There is nothing to debug — the connector simply hasn't been built in Python.
-Everything below is net-new. The clean slate is an advantage: we can set the auth,
-manifest, and safety foundations correctly the first time, which is where most
-Destiny-API projects go wrong. We also start from a validated design (harvested from
-the TS branch) rather than a blank page.
+When this plan was written nothing existed in Python: the connector had to be built
+from scratch, on a design harvested from the TS branch. The sections below are that
+design; where the implementation deliberately departed from it, the text says so.
 
 ## 2. The three hard problems (where the time actually goes)
 
@@ -132,8 +134,9 @@ Every tool returns a consistent **envelope** (harvested from the TS branch):
 ### Auth & system
 | Tool | Purpose |
 |------|---------|
-| `auth_start` | Return Bungie authorize URL + state nonce; ensure local callback listener is up. |
-| `auth_status` | Current auth state (authenticated / expired / refreshing / missing) with masked account info. |
+| `auth_start` | Return Bungie authorize URL + state nonce, with next steps. |
+| `auth_complete` | Finish sign-in from the address Bungie redirected the browser to (no local listener needed — see §8, M2). |
+| `auth_status` | Current auth state (authenticated / expired / missing / not configured), verified with Bungie, with masked account info. |
 | `auth_logout` | Clear local token state. |
 | `manifest_status_get` | Manifest cache version, age, staleness. |
 
@@ -162,37 +165,42 @@ can confirm what changed.
 
 ## 5. Project layout
 
+As built:
+
 ```
 vaultpilot/
-├── README.md
+├── README.md                    ← setup guide
 ├── PLAN.md                      ← this file
-├── pyproject.toml               ← deps: mcp, httpx, pydantic, (aiosqlite)
-├── .env.example                 ← API key, client id/secret, redirect, scopes
-├── .env                         ← real secrets (gitignored)
+├── pyproject.toml               ← deps: mcp (2.x), httpx, pydantic, pydantic-settings
+├── .env.example                 ← credentials template (.env itself is gitignored)
 ├── src/vaultpilot/
-│   ├── __init__.py
-│   ├── server.py                ← FastMCP instance + tool registration
-│   ├── config.py                ← env/settings loading (pydantic-settings)
-│   ├── envelope.py              ← {data, meta, warnings} helper + error taxonomy
+│   ├── server.py                ← MCPServer instance, tool schemas, result/error packaging
+│   ├── runtime.py               ← wiring: live or mock ToolContext
+│   ├── config.py                ← settings + cwd-independent .env discovery
+│   ├── envelope.py              ← {data, meta, warnings} helper, paging, error taxonomy
+│   ├── domain.py                ← compact models the tools return
+│   ├── shaping.py               ← raw Bungie JSON → domain models (pure)
 │   ├── auth/
-│   │   ├── oauth.py             ← authorize URL, local callback, code→token, refresh
-│   │   └── token_store.py       ← secure persistence of tokens
+│   │   ├── oauth.py             ← authorize URL, code→token, refresh
+│   │   ├── callback.py          ← redirect parsing (+ optional https loopback)
+│   │   ├── manager.py           ← fresh-token guarantee, serialized refresh
+│   │   └── token_store.py       ← owner-only token file, atomic writes
 │   ├── bungie/
-│   │   ├── client.py            ← httpx client; X-API-Key; auto refresh; retry/backoff
-│   │   ├── profile.py           ← GetProfile component calls
-│   │   ├── actions.py           ← TransferItem / EquipItem (write ops)
+│   │   ├── client.py            ← httpx client; X-API-Key; envelope decoding; retry rules
+│   │   ├── profile.py           ← membership choice + cached GetProfile
+│   │   ├── actions.py           ← TransferItem / EquipItem (the only writes)
 │   │   └── manifest.py          ← download/cache/version-check + hash lookups
-│   ├── services/                ← swappable interfaces (mock-first, see §15)
+│   ├── services/                ← swappable interfaces, live + mock
 │   │   ├── auth_service.py
-│   │   ├── profile_service.py
+│   │   ├── profile_service.py   ← protocol + mock
+│   │   ├── live_profile.py      ← Bungie-backed implementation
+│   │   ├── item_moves.py        ← write planning / guardrails (pure)
 │   │   └── recommendation_engine.py
-│   ├── tools/                   ← one module per MCP tool (thin: validate → call → shape)
-│   └── shaping.py               ← raw Bungie JSON → compact LLM-friendly dicts
-└── tests/
-    ├── test_manifest.py
-    ├── test_shaping.py          ← against recorded fixtures (no live API)
-    ├── test_oauth.py            ← token refresh logic
-    └── test_tools.py            ← handler contracts against mocked services
+│   ├── tools/registry.py        ← tool logic (thin: validate → call → shape)
+│   ├── authorize.py             ← `vaultpilot-authorize` CLI
+│   └── doctor.py                ← `vaultpilot-doctor` CLI
+└── tests/                       ← offline; a fake Bungie serves fixtures/
+    └── fixtures/                ← real manifest subset + synthetic profile
 ```
 
 ## 6. Error taxonomy
@@ -204,7 +212,9 @@ Surface them in the envelope's `warnings`/error channel; never leak raw tokens.
 ## 7. Key risks & decisions to lock early
 
 1. **Token storage location & encryption** — local file (dev) vs OS keyring vs
-   encrypted-at-rest. Affects M1. *Recommend:* encrypted local file for v1.
+   encrypted-at-rest. *Decided for v1:* a plain JSON file under `~/.vaultpilot`, readable
+   only by its owner (`0600`, written atomically). Encrypting it with a key stored next
+   to it would add nothing; an OS-keyring store is the meaningful upgrade (see §15).
 2. **Manifest footprint** — full SQLite manifest is large; prefer fetching only the
    needed JSON component tables to keep the install light.
 3. **Single-user vs multi-user** — plan assumes one signed-in user. Multi-account
@@ -217,47 +227,44 @@ Surface them in the envelope's `warnings`/error channel; never leak raw tokens.
 
 ## 8. Milestones
 
-### M0 — Project scaffold *(no Bungie calls)*
-- `pyproject.toml`, package skeleton, `FastMCP` server that starts over stdio.
-- One stub tool (`ping`) to confirm an MCP client can connect.
-- **Done when:** server registers and responds in an MCP client.
+All done. What each delivered, and where it departed from the original plan:
 
-### M1 — Mock-first tool surface *(no Bungie calls)*
-- Implement all §4 tools against **mocked services** (auth/profile/recommendation),
-  with the full envelope + response-size policy + recommendation guardrails.
-- Handler contract tests (mirrors the TS branch's Phase 1-2).
-- **Done when:** every tool returns a well-shaped mock envelope and tests pass.
+### M0 — Project scaffold ✅
+`pyproject.toml`, package skeleton, MCP server over stdio, `ping`.
 
-### M2 — Bungie OAuth2 ✅ *(done)*
-- Register a Confidential app on Bungie.net (read **+** move/equip scopes); capture
-  key/id/secret/redirect.
-- Authorization-code flow: build authorize URL, run a tiny local redirect handler to
-  capture `code`, exchange for tokens. Implemented in `auth/` (`oauth`, `callback`,
-  `token_store`, `manager`) + a `vaultpilot.authorize` CLI (manual-paste or `--serve`).
-- Token store with automatic refresh-on-expiry; handle the 90-day/1-year limits.
-- **Done when:** server holds a valid access token and refreshes transparently.
-  *Verified by fixture-based unit tests (no network); live token mint runs on the
-  user's machine via the CLI.*
+### M1 — Mock-first tool surface ✅
+Every §4 tool against mocked services, with the envelope, response-size policy and
+recommendation guardrails, plus contract tests. Mock data is now opt-in
+(`VAULTPILOT_MODE=mock`): an unconfigured server answers with setup instructions rather
+than plausible-looking fake inventory.
 
-### M3 — Manifest pipeline
-- `GetDestinyManifest` → download chosen definition tables → cache on disk with
-  version check; hash→definition lookup helpers.
-- **Done when:** an `itemHash` resolves to a human-readable name/icon/tier offline.
+### M2 — Bungie OAuth2 ✅
+Authorization-code flow, token store with transparent refresh, the
+`vaultpilot-authorize` CLI. *Departure:* the primary path is "paste the redirected
+address" rather than a local callback listener. Bungie requires an **https** redirect, so
+a listener needs a TLS certificate and a browser warning to click through; pasting needs
+neither and works everywhere. The same flow is available in-chat via
+`auth_start` → `auth_complete`. (`--serve` remains for those who have a certificate.)
 
-### M4 — First end-to-end read tool
-- Swap `get_vault`'s mock for real: GetProfile(102) → manifest-resolve → grouped
-  summary. Proves auth → API → manifest join → shaping → MCP output.
+### M3 — Manifest pipeline ✅
+`GetDestinyManifest` → the twelve needed tables, stream-parsed and cut down to the fields
+in use → one SQLite file keyed by `(table, hash)`, with version checks and
+stale-while-revalidate. Measured against the live manifest: ~5 MB downloaded, ~3 s to
+build, ~50 MB peak memory, 33 MB on disk.
 
-### M5 — Fill out the read surface
-- Wire the remaining read tools from §4 to live data, each with fixture-based tests.
+### M4 / M5 — Live read tools ✅
+Membership resolution (Cross Save aware), cached `GetProfile` by component set, and
+shaping into compact models. All read tools from §4 are live: account, vault, character
+inventory, search, currencies, quests, weekly priorities, triumphs, recommendations.
 
-### M6 — Write actions
-- `transfer_item`, `equip_item` against `TransferItem`/`EquipItem`, behind the §12
-  safety guards. Integration-test against a throwaway character first.
+### M6 — Write actions ✅
+`transfer_item` / `equip_item` behind the §12 guards: planned on a fresh snapshot,
+validated before anything is sent, and never replayed after a transport error.
 
-### M7 — Hardening
-- Rate-limit / `ErrorCode` handling, token-expiry edges, profile-response caching,
-  README setup/auth docs, CI (lint + tests).
+### M7 — Hardening ✅
+Bungie error/throttle mapping, token-expiry edges, profile caching, `vaultpilot-doctor`,
+setup docs, CI (lint + tests). Also the port to MCP SDK 2.x: the SDK renamed `FastMCP`
+and the 1.x-era server no longer started on a fresh install.
 
 ## 9. Manifest caching
 
@@ -316,12 +323,19 @@ Mirroring the TS branch: build the entire MCP surface against mocked services fi
 nail the tool contracts and assistant-facing shapes before fighting live-API
 variability.
 
-## 15. Immediate next step
+## 15. What remains
 
-With this plan approved, the natural first action is **M0 + M1**: stand up the
-`FastMCP` server, wire `pyproject.toml`, and build the full mock-first tool surface
-(no credentials needed). OAuth (M2) follows once the Bungie app is registered with
-**both** the read and move/equip scopes.
+1. **First run against a real account.** Everything Bungie-side is tested against a fake
+   API built from real definitions and a synthetic profile (and the manifest pipeline
+   against the live service), but the OAuth round trip, a real `GetProfile`, and real
+   transfers/equips have not been exercised with real credentials. `vaultpilot-doctor`
+   checks the read side step by step; try the write side with a low-stakes transfer.
+   Fix anything a real payload shakes out in `shaping.py` and add it to the fixtures.
+2. **Possible next features**, none required for the above:
+   - Item detail (perks, stats) via `GetItem` — list tools deliberately stay light.
+   - `SetItemLockState`, `PullFromPostmaster`, loadouts.
+   - An OS-keyring token store.
+   - Seasonal challenges and vendor data in the weekly view.
 
 ---
 

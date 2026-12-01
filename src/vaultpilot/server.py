@@ -28,7 +28,7 @@ from pydantic import Field
 
 from . import __version__
 from .config import Settings, load_settings
-from .envelope import Detail, VaultPilotError, error_envelope, new_request_id
+from .envelope import Detail, VaultPilotError, envelope, error_envelope, new_request_id
 from .runtime import build_context, configure_logging
 from .tools import registry as r
 from .tools.registry import ToolContext
@@ -109,9 +109,9 @@ def create_server(settings: Settings | None = None, ctx: ToolContext | None = No
     @server.tool(annotations=_LOCAL)
     def ping() -> CallToolResult:
         """Liveness check: confirms the server is running and reports its mode."""
-        return _result({"data": {"ok": True, "server": settings.mcp_server_name,
-                                 "version": __version__, "mode": context.source},
-                        "meta": {}, "warnings": []})
+        return _result(envelope(new_request_id(), "summary", {
+            "ok": True, "server": settings.mcp_server_name, "version": __version__,
+            "mode": context.source}))
 
     @server.tool(annotations=_READ)
     def manifest_status_get() -> CallToolResult:

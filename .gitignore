@@ -28,3 +28,7 @@ manifest_cache/
 .DS_Store
 .idea/
 .vscode/
+
+# Local state, if VAULTPILOT_HOME is pointed at the project folder
+/tokens.json
+/manifest/

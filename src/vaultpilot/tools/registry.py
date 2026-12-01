@@ -18,7 +18,7 @@ from typing import Any
 
 from ..bungie.manifest import Manifest
 from ..config import Settings
-from ..domain import CharacterSummary, InventoryItem, Milestone, Quest, Triumph
+from ..domain import ITEM_KINDS, CharacterSummary, InventoryItem, Milestone, Quest, Triumph
 from ..envelope import (
     ConfigError,
     Detail,
@@ -52,6 +52,18 @@ _COSMETIC_TYPES = frozenset({"emblem", "finisher", "emote", "clan_banner", "seas
                              "subclass", "other"})
 _TRIUMPH_STATUSES = ("all", "incomplete", "in_progress", "not_started", "claimable",
                      "completed")
+# Accepted filter values (definitions are English). Common variants map to the canonical one.
+_ITEM_TYPES = ITEM_KINDS
+_ITEM_TYPE_ALIASES = {
+    "weapons": "weapon", "armour": "armor", "armors": "armor", "ghosts": "ghost",
+    "ghost shell": "ghost", "sparrow": "vehicle", "sparrows": "vehicle",
+    "vehicles": "vehicle", "ships": "ship", "engrams": "engram", "consumables": "consumable",
+    "materials": "material", "mods": "mod", "emblems": "emblem", "subclasses": "subclass",
+    "finishers": "finisher", "emotes": "emote",
+}
+_TIERS = frozenset({"exotic", "legendary", "rare", "uncommon", "common", "basic"})
+_DAMAGE_TYPES = frozenset({"kinetic", "arc", "solar", "void", "stasis", "strand"})
+_CLASS_TYPES = frozenset({"titan", "hunter", "warlock"})
 _QUEST_STATUSES = ("not_started", "in_progress", "complete", "expired")
 
 
@@ -130,8 +142,21 @@ def _slot_key(item: InventoryItem) -> tuple[int, str, int, str]:
             -(item.power or 0), item.name)
 
 
+def _choice(value: str | None, name: str, allowed: frozenset[str],
+            aliases: dict[str, str] | None = None) -> str | None:
+    """Normalise an optional filter value; unknown values are an error, not "no matches"."""
+    if value is None or not value.strip():
+        return None
+    wanted = value.strip().lower()
+    wanted = (aliases or {}).get(wanted, wanted)
+    if wanted not in allowed:
+        raise InvalidInputError(f"{name} {value!r} is not recognised.",
+                                hint=f"Use one of: {', '.join(sorted(allowed))}.")
+    return wanted
+
+
 def _matches(value: str | None, wanted: str | None) -> bool:
-    return wanted is None or (value or "").lower() == wanted.strip().lower()
+    return wanted is None or (value or "").lower() == wanted
 
 
 def _filter_items(items: list[InventoryItem], *, item_type: str | None = None,
@@ -230,6 +255,8 @@ def get_account_summary(ctx: ToolContext, request_id: str = "req-local",
 def get_vault(ctx: ToolContext, request_id: str = "req-local", detail: Detail = "summary",
               limit: int = 25, cursor: str | None = None, item_type: str | None = None,
               tier: str | None = None) -> dict:
+    item_type = _choice(item_type, "item_type", _ITEM_TYPES, _ITEM_TYPE_ALIASES)
+    tier = _choice(tier, "tier", _TIERS)
     ctx.require_configured()
     eff_limit, warnings = normalize_limit(limit)
     snapshot = ctx.profile_service.get_items()
@@ -258,6 +285,7 @@ def get_character_inventory(ctx: ToolContext, character_id: str,
     if not character_id:
         raise InvalidInputError("character_id is required.",
                                 hint="get_account_summary lists character ids.")
+    item_type = _choice(item_type, "item_type", _ITEM_TYPES, _ITEM_TYPE_ALIASES)
     ctx.require_configured()
     eff_limit, warnings = normalize_limit(limit)
     snapshot = ctx.profile_service.get_items()
@@ -298,6 +326,10 @@ def search_items(ctx: ToolContext, query: str = "", request_id: str = "req-local
                  min_power: int | None = None) -> dict:
     if location is not None and location not in ("vault", "character", "postmaster"):
         raise InvalidInputError("location must be 'vault', 'character' or 'postmaster'.")
+    item_type = _choice(item_type, "item_type", _ITEM_TYPES, _ITEM_TYPE_ALIASES)
+    tier = _choice(tier, "tier", _TIERS)
+    damage_type = _choice(damage_type, "damage_type", _DAMAGE_TYPES)
+    class_type = _choice(class_type, "class_type", _CLASS_TYPES)
     ctx.require_configured()
     eff_limit, warnings = normalize_limit(limit)
     snapshot = ctx.profile_service.get_items()

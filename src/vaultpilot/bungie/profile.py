@@ -51,13 +51,18 @@ TRIUMPH_COMPONENTS = ACCOUNT_COMPONENTS | {RECORDS}
 PROFILE_CACHE_SECONDS = 30.0
 
 
-def pick_membership(response: dict[str, Any], preferred_id: str = "") -> dict[str, Any]:
+def pick_membership(
+    response: dict[str, Any],
+    preferred_id: str = "",
+    last_played: Callable[[dict[str, Any]], str | None] | None = None,
+) -> dict[str, Any]:
     """Choose the Destiny membership to use from GetMembershipsForCurrentUser.
 
     With Cross Save, every linked platform is listed but only one is live: the
     one whose ``membershipType`` equals its ``crossSaveOverride``. Bungie also
     names it in ``primaryMembershipId``. Without Cross Save a user can hold
-    several independent accounts; ``BUNGIE_MEMBERSHIP_ID`` picks between them.
+    several independent accounts: ``BUNGIE_MEMBERSHIP_ID`` picks one explicitly,
+    otherwise ``last_played`` (membership -> ISO timestamp) breaks the tie.
     """
     memberships = [m for m in response.get("destinyMemberships") or [] if m.get("membershipId")]
     if not memberships:
@@ -77,10 +82,20 @@ def pick_membership(response: dict[str, Any], preferred_id: str = "") -> dict[st
     primary = str(response.get("primaryMembershipId") or "")
     if primary in by_id:
         return by_id[primary]
+    candidates = active_memberships(response)
+    if len(candidates) > 1 and last_played is not None:
+        # Several independent accounts and no stated primary: use the one played last.
+        return max(candidates, key=lambda m: last_played(m) or "")
+    return candidates[0]
+
+
+def active_memberships(response: dict[str, Any]) -> list[dict[str, Any]]:
+    """Memberships that are live accounts (not overridden by Cross Save)."""
+    memberships = [m for m in response.get("destinyMemberships") or [] if m.get("membershipId")]
     active = [m for m in memberships
               if not m.get("crossSaveOverride")
               or m.get("crossSaveOverride") == m.get("membershipType")]
-    return (active or memberships)[0]
+    return active or memberships
 
 
 class ProfileApi:
@@ -100,6 +115,7 @@ class ProfileApi:
         self._clock = clock
         self._lock = threading.Lock()
         self._memberships: dict[str, Any] | None = None
+        self._membership: dict[str, Any] | None = None
         self._cache: list[tuple[float, frozenset[int], dict[str, Any]]] = []
 
     # --- membership --------------------------------------------------------
@@ -115,18 +131,32 @@ class ProfileApi:
         return response
 
     def membership(self) -> dict[str, Any]:
-        return pick_membership(self.memberships(), self._preferred_id)
+        """The Destiny membership in use (decided once per sign-in)."""
+        with self._lock:
+            if self._membership is not None:
+                return self._membership
+        chosen = pick_membership(self.memberships(), self._preferred_id, self._last_played)
+        with self._lock:
+            self._membership = chosen
+        return chosen
 
-    def other_memberships(self) -> list[dict[str, Any]]:
-        """Linked memberships other than the one in use (shown for orientation)."""
-        chosen = str(self.membership().get("membershipId"))
-        return [m for m in self.memberships().get("destinyMemberships") or []
-                if str(m.get("membershipId")) != chosen]
+    def _last_played(self, membership: dict[str, Any]) -> str | None:
+        """When this membership last played, or ``None`` if it has no Destiny 2 profile."""
+        try:
+            response = self._client.get(
+                f"/Destiny2/{int(membership['membershipType'])}/Profile/"
+                f"{membership['membershipId']}/",
+                params={"components": str(PROFILES)},
+            ) or {}
+        except NotFoundError:
+            return None
+        return ((response.get("profile") or {}).get("data") or {}).get("dateLastPlayed")
 
     def forget(self) -> None:
         """Drop everything cached (after sign-out / sign-in as someone else)."""
         with self._lock:
             self._memberships = None
+            self._membership = None
             self._cache.clear()
 
     # --- profile -----------------------------------------------------------

@@ -49,7 +49,6 @@ def build_manifest(settings: Settings, http: httpx.Client | None = None) -> Mani
     return Manifest(
         settings.manifest_dir,
         http=http,
-        language=settings.manifest_language,
         check_interval=timedelta(hours=settings.manifest_check_interval_hours),
         user_agent=settings.vaultpilot_user_agent,
     )

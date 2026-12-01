@@ -80,7 +80,6 @@ class Settings(BaseSettings):
     # --- Local storage (relative paths resolve against VAULTPILOT_HOME) ---
     token_store_path: str = "tokens.json"
     manifest_cache_dir: str = "manifest"
-    manifest_language: str = "en"
     # How often to ask Bungie whether a newer manifest exists.
     manifest_check_interval_hours: float = 6.0
 

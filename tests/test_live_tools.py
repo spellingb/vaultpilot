@@ -177,6 +177,24 @@ def test_search_rejects_an_unknown_location(live_ctx: ToolContext):
         r.search_items(live_ctx, location="orbit")
 
 
+def test_filter_values_are_normalised_and_typos_are_errors_not_empty_results(
+        live_ctx: ToolContext):
+    # Case, whitespace and common plurals are accepted...
+    assert r.get_vault(live_ctx, item_type=" Weapons ", tier="EXOTIC")["data"]["total"] == 2
+    assert r.search_items(live_ctx, item_type="sparrow")["data"]["total"] == 1
+    assert r.search_items(live_ctx, item_type="")["data"]["total"] == \
+        r.search_items(live_ctx)["data"]["total"]
+    # ...but an unknown value says what is allowed instead of quietly matching nothing.
+    for call in (lambda: r.get_vault(live_ctx, item_type="guns"),
+                 lambda: r.get_vault(live_ctx, tier="mythic"),
+                 lambda: r.search_items(live_ctx, damage_type="fire"),
+                 lambda: r.search_items(live_ctx, class_type="wizard"),
+                 lambda: r.get_character_inventory(live_ctx, WARLOCK, item_type="stuff")):
+        with pytest.raises(InvalidInputError) as err:
+            call()
+        assert "Use one of:" in (err.value.hint or "")
+
+
 # --- currencies ---
 
 def test_currencies_summary_and_full(live_ctx: ToolContext):
@@ -357,3 +375,10 @@ def test_gateway_error_page_is_retried_then_reported(live_ctx: ToolContext, bung
     live_ctx.profile_service._api.invalidate()
     with pytest.raises(UpstreamError):
         r.get_account_summary(live_ctx)
+
+
+def test_item_kind_vocabulary_matches_what_shaping_can_produce():
+    from vaultpilot import shaping
+    from vaultpilot.domain import ITEM_KINDS
+
+    assert set(shaping.ITEM_TYPES.values()) | {"other"} == ITEM_KINDS
