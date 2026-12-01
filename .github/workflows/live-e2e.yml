@@ -1,0 +1,50 @@
+name: Live E2E
+
+# The real code against the real Bungie API (see README: Live end-to-end tests).
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   BUNGIE_API_KEY               the API key of your Bungie application
+#   VAULTPILOT_E2E_BUNGIE_NAME   optional: Name#1234 — whose public profile to read
+#
+# Without the key only the definitions checks run; the rest is skipped, not failed.
+# Job logs of a public repository are public: the Bungie Name is masked as a secret,
+# and the tests mask the account and character ids they discover.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * *" # daily at 09:17 UTC, clear of Bungie's usual maintenance window
+  push: # and whenever the live tests themselves change
+    paths:
+      - "e2e/**"
+      - ".github/workflows/live-e2e.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-e2e
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+      VAULTPILOT_E2E_BUNGIE_NAME: ${{ secrets.VAULTPILOT_E2E_BUNGIE_NAME }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Note what is not configured
+        if: env.BUNGIE_API_KEY == ''
+        run: echo "::warning::No BUNGIE_API_KEY secret, so only the definitions checks will run. See README, Live end-to-end tests."
+      - name: Live end-to-end tests
+        env:
+          VAULTPILOT_HOME: ${{ runner.temp }}/vaultpilot # the runner context exists only in steps
+        run: pytest e2e -rs --tb=short

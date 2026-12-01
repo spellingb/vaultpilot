@@ -1,0 +1,2283 @@
+{
+ "responseMintedTimestamp": "2026-12-01T13:00:00.000Z",
+ "secondaryComponentsMintedTimestamp": "2026-12-01T12:59:30.000Z",
+ "profile": {
+  "data": {
+   "userInfo": {
+    "crossSaveOverride": 3,
+    "applicableMembershipTypes": [
+     3,
+     1
+    ],
+    "isPublic": true,
+    "membershipType": 3,
+    "membershipId": "4611686018400000001",
+    "displayName": "Fixture Guardian",
+    "bungieGlobalDisplayName": "FixtureGuardian",
+    "bungieGlobalDisplayNameCode": 42
+   },
+   "dateLastPlayed": "2026-11-30T21:10:00Z",
+   "versionsOwned": 1023,
+   "characterIds": [
+    "2305843009300000001",
+    "2305843009300000002"
+   ],
+   "seasonHashes": [
+    2758726560
+   ],
+   "eventCardHashesOwned": [],
+   "currentSeasonHash": 2758726560,
+   "currentSeasonRewardPowerCap": 2000,
+   "currentGuardianRank": 8,
+   "lifetimeHighestGuardianRank": 9,
+   "renewedGuardianRank": 8
+  },
+  "privacy": 1
+ },
+ "profileInventory": {
+  "data": {
+   "items": [
+    {
+     "itemHash": 1363886209,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 1,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000001"
+    },
+    {
+     "itemHash": 2171478765,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000002"
+    },
+    {
+     "itemHash": 2171478765,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 4,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000003"
+    },
+    {
+     "itemHash": 2171478765,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000004"
+    },
+    {
+     "itemHash": 2288398391,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000005"
+    },
+    {
+     "itemHash": 3976073347,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000006"
+    },
+    {
+     "itemHash": 3487253372,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000007"
+    },
+    {
+     "itemHash": 1843730201,
+     "quantity": 1,
+     "bindStatus": 0,
+     "location": 2,
+     "bucketHash": 138197802,
+     "transferStatus": 0,
+     "lockable": true,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0,
+     "itemInstanceId": "6917529800000000008"
+    },
+    {
+     "itemHash": 3853748946,
+     "quantity": 300,
+     "bindStatus": 0,
+     "location": 1,
+     "bucketHash": 1469714392,
+     "transferStatus": 2,
+     "lockable": false,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0
+    },
+    {
+     "itemHash": 3853748946,
+     "quantity": 12,
+     "bindStatus": 0,
+     "location": 1,
+     "bucketHash": 1469714392,
+     "transferStatus": 2,
+     "lockable": false,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0
+    },
+    {
+     "itemHash": 4257549984,
+     "quantity": 41,
+     "bindStatus": 0,
+     "location": 1,
+     "bucketHash": 1469714392,
+     "transferStatus": 2,
+     "lockable": false,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0
+    },
+    {
+     "itemHash": 4257549985,
+     "quantity": 7,
+     "bindStatus": 0,
+     "location": 1,
+     "bucketHash": 1469714392,
+     "transferStatus": 2,
+     "lockable": false,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0
+    }
+   ]
+  },
+  "privacy": 3
+ },
+ "profileCurrencies": {
+  "data": {
+   "items": [
+    {
+     "itemHash": 3159615086,
+     "quantity": 250000,
+     "bindStatus": 0,
+     "location": 1,
+     "bucketHash": 2689798308,
+     "transferStatus": 2,
+     "lockable": false,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0
+    },
+    {
+     "itemHash": 2817410917,
+     "quantity": 4120,
+     "bindStatus": 0,
+     "location": 1,
+     "bucketHash": 2689798311,
+     "transferStatus": 2,
+     "lockable": false,
+     "state": 0,
+     "dismantlePermission": 2,
+     "isWrapper": false,
+     "tooltipNotificationIndexes": [],
+     "versionNumber": 0
+    }
+   ]
+  },
+  "privacy": 3
+ },
+ "characters": {
+  "data": {
+   "2305843009300000001": {
+    "membershipId": "4611686018400000001",
+    "membershipType": 3,
+    "characterId": "2305843009300000001",
+    "dateLastPlayed": "2026-11-30T21:10:00Z",
+    "minutesPlayedThisSession": "95",
+    "minutesPlayedTotal": "24720",
+    "light": 2008,
+    "stats": {
+     "1935470627": 2008
+    },
+    "raceHash": 2803282938,
+    "genderHash": 2204441813,
+    "classHash": 2271682572,
+    "raceType": 1,
+    "classType": 2,
+    "genderType": 1,
+    "emblemHash": 2962058744,
+    "baseCharacterLevel": 50,
+    "percentToNextLevel": 0.0,
+    "titleRecordHash": 1384029371
+   },
+   "2305843009300000002": {
+    "membershipId": "4611686018400000001",
+    "membershipType": 3,
+    "characterId": "2305843009300000002",
+    "dateLastPlayed": "2026-10-02T18:02:00Z",
+    "minutesPlayedThisSession": "12",
+    "minutesPlayedTotal": "5790",
+    "light": 1970,
+    "stats": {
+     "1935470627": 1970
+    },
+    "raceHash": 898834093,
+    "genderHash": 3111576190,
+    "classHash": 3655393761,
+    "raceType": 2,
+    "classType": 0,
+    "genderType": 0,
+    "emblemHash": 2962058744,
+    "baseCharacterLevel": 50,
+    "percentToNextLevel": 0.0
+   }
+  },
+  "privacy": 1
+ },
+ "characterInventories": {
+  "data": {
+   "2305843009300000001": {
+    "items": [
+     {
+      "itemHash": 717150101,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 2465295065,
+      "transferStatus": 0,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000031"
+     },
+     {
+      "itemHash": 3089417789,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 2465295065,
+      "transferStatus": 0,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000032"
+     },
+     {
+      "itemHash": 2316914168,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 3448274439,
+      "transferStatus": 0,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000033"
+     },
+     {
+      "itemHash": 2849050827,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 3284755031,
+      "transferStatus": 2,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000034"
+     },
+     {
+      "itemHash": 914746494,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 375726501,
+      "transferStatus": 2,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000035"
+     },
+     {
+      "itemHash": 3875551374,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 4,
+      "bucketHash": 215593132,
+      "transferStatus": 2,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000036"
+     },
+     {
+      "itemHash": 607191995,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 4,
+      "bucketHash": 215593132,
+      "transferStatus": 2,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000037"
+     },
+     {
+      "itemHash": 110539500,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 1345459588,
+      "transferStatus": 2,
+      "lockable": false,
+      "state": 2,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0
+     },
+     {
+      "itemHash": 1098618399,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 1345459588,
+      "transferStatus": 2,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000041",
+      "expirationDate": "2026-12-01T17:00:00Z"
+     }
+    ]
+   },
+   "2305843009300000002": {
+    "items": [
+     {
+      "itemHash": 65611680,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 2465295065,
+      "transferStatus": 0,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000052"
+     }
+    ]
+   }
+  },
+  "privacy": 3
+ },
+ "characterEquipment": {
+  "data": {
+   "2305843009300000001": {
+    "items": [
+     {
+      "itemHash": 2171478765,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 1498876634,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000011"
+     },
+     {
+      "itemHash": 2907129557,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 2465295065,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000012"
+     },
+     {
+      "itemHash": 614426548,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 953998645,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 12,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000013"
+     },
+     {
+      "itemHash": 2602907742,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 3448274439,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000014"
+     },
+     {
+      "itemHash": 1406846351,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 3551918588,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000015"
+     },
+     {
+      "itemHash": 1652467433,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 14239492,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000016"
+     },
+     {
+      "itemHash": 2022923313,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 20886954,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000017"
+     },
+     {
+      "itemHash": 2966633380,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 1585787867,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000018"
+     },
+     {
+      "itemHash": 2833999140,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 4023194814,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000019"
+     },
+     {
+      "itemHash": 3889183914,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 2025709351,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000020"
+     },
+     {
+      "itemHash": 2503134032,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 284967655,
+      "transferStatus": 1,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000021"
+     },
+     {
+      "itemHash": 3941205951,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 3284755031,
+      "transferStatus": 3,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000022"
+     },
+     {
+      "itemHash": 2962058744,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 4274335291,
+      "transferStatus": 3,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000023"
+     }
+    ]
+   },
+   "2305843009300000002": {
+    "items": [
+     {
+      "itemHash": 2962058744,
+      "quantity": 1,
+      "bindStatus": 0,
+      "location": 1,
+      "bucketHash": 4274335291,
+      "transferStatus": 3,
+      "lockable": true,
+      "state": 0,
+      "dismantlePermission": 2,
+      "isWrapper": false,
+      "tooltipNotificationIndexes": [],
+      "versionNumber": 0,
+      "itemInstanceId": "6917529800000000051"
+     }
+    ]
+   }
+  },
+  "privacy": 1
+ },
+ "characterProgressions": {
+  "data": {
+   "2305843009300000001": {
+    "progressions": {},
+    "factions": {},
+    "milestones": {
+     "3022338715": {
+      "milestoneHash": 3022338715,
+      "activities": [
+       {
+        "activityHash": 1044919065,
+        "challenges": [
+         {
+          "objective": {
+           "objectiveHash": 2620817143,
+           "progress": 0,
+           "completionValue": 4,
+           "complete": false,
+           "visible": true,
+           "activityHash": 1044919065
+          }
+         }
+        ],
+        "phases": [
+         {
+          "complete": true,
+          "phaseHash": 3286837323
+         },
+         {
+          "complete": false,
+          "phaseHash": 3641922583
+         },
+         {
+          "complete": false,
+          "phaseHash": 2881201792
+         },
+         {
+          "complete": false,
+          "phaseHash": 2480815324
+         }
+        ]
+       }
+      ],
+      "startDate": "2026-11-24T17:00:00Z",
+      "endDate": "2026-12-01T17:00:00Z",
+      "order": 7777
+     },
+     "3181387331": {
+      "milestoneHash": 3181387331,
+      "activities": [
+       {
+        "activityHash": 2122313384,
+        "challenges": [
+         {
+          "objective": {
+           "objectiveHash": 897950155,
+           "progress": 0,
+           "completionValue": 1,
+           "complete": false,
+           "visible": true,
+           "activityHash": 2122313384
+          }
+         }
+        ],
+        "phases": [
+         {
+          "complete": true,
+          "phaseHash": 1126840038
+         },
+         {
+          "complete": false,
+          "phaseHash": 1040714588
+         },
+         {
+          "complete": false,
+          "phaseHash": 4249034918
+         },
+         {
+          "complete": false,
+          "phaseHash": 436847112
+         },
+         {
+          "complete": false,
+          "phaseHash": 2392610624
+         }
+        ]
+       }
+      ],
+      "startDate": "2026-11-24T17:00:00Z",
+      "endDate": "2026-12-01T17:00:00Z",
+      "order": 9200
+     },
+     "4253138191": {
+      "milestoneHash": 4253138191,
+      "rewards": [
+       {
+        "rewardCategoryHash": 1064137897,
+        "entries": [
+         {
+          "rewardEntryHash": 3789021730,
+          "earned": false,
+          "redeemed": false
+         },
+         {
+          "rewardEntryHash": 248695599,
+          "earned": false,
+          "redeemed": false
+         },
+         {
+          "rewardEntryHash": 2043403989,
+          "earned": false,
+          "redeemed": false
+         },
+         {
+          "rewardEntryHash": 964120289,
+          "earned": false,
+          "redeemed": false
+         }
+        ]
+       },
+       {
+        "rewardCategoryHash": 4258746474,
+        "entries": [
+         {
+          "rewardEntryHash": 305996677,
+          "earned": false,
+          "redeemed": false
+         },
+         {
+          "rewardEntryHash": 1514402550,
+          "earned": false,
+          "redeemed": false
+         },
+         {
+          "rewardEntryHash": 783563440,
+          "earned": false,
+          "redeemed": false
+         },
+         {
+          "rewardEntryHash": 1478801436,
+          "earned": false,
+          "redeemed": false
+         }
+        ]
+       }
+      ],
+      "startDate": "2026-11-24T17:00:00Z",
+      "endDate": "2026-12-01T17:00:00Z",
+      "order": 3000
+     },
+     "3862169973": {
+      "milestoneHash": 3862169973,
+      "availableQuests": [
+       {
+        "questItemHash": 505143283,
+        "status": {
+         "questHash": 505143283,
+         "stepHash": 505143283,
+         "stepObjectives": [],
+         "tracked": false,
+         "itemInstanceId": "0",
+         "completed": false,
+         "redeemed": false,
+         "started": true
+        }
+       }
+      ],
+      "order": 1
+     }
+    },
+    "quests": [],
+    "uninstancedItemObjectives": {},
+    "uninstancedItemPerks": {},
+    "checklists": {}
+   },
+   "2305843009300000002": {
+    "progressions": {},
+    "factions": {},
+    "milestones": {
+     "3022338715": {
+      "milestoneHash": 3022338715,
+      "activities": [
+       {
+        "activityHash": 1044919065,
+        "challenges": [
+         {
+          "objective": {
+           "objectiveHash": 2620817143,
+           "progress": 4,
+           "completionValue": 4,
+           "complete": true,
+           "visible": true,
+           "activityHash": 1044919065
+          }
+         }
+        ],
+        "phases": [
+         {
+          "complete": true,
+          "phaseHash": 3286837323
+         },
+         {
+          "complete": true,
+          "phaseHash": 3641922583
+         },
+         {
+          "complete": true,
+          "phaseHash": 2881201792
+         },
+         {
+          "complete": true,
+          "phaseHash": 2480815324
+         }
+        ]
+       }
+      ],
+      "startDate": "2026-11-24T17:00:00Z",
+      "endDate": "2026-12-01T17:00:00Z",
+      "order": 7777
+     }
+    },
+    "quests": [],
+    "uninstancedItemObjectives": {},
+    "uninstancedItemPerks": {},
+    "checklists": {}
+   }
+  },
+  "privacy": 3
+ },
+ "itemComponents": {
+  "instances": {
+   "data": {
+    "6917529800000000001": {
+     "damageType": 3,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2012
+     },
+     "damageTypeHash": 1847026933
+    },
+    "6917529800000000002": {
+     "damageType": 1,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2009
+     },
+     "damageTypeHash": 3373582085
+    },
+    "6917529800000000003": {
+     "damageType": 1,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 1998
+     },
+     "damageTypeHash": 3373582085
+    },
+    "6917529800000000004": {
+     "damageType": 1,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 1990
+     },
+     "damageTypeHash": 3373582085
+    },
+    "6917529800000000005": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2011
+     }
+    },
+    "6917529800000000006": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2005
+     }
+    },
+    "6917529800000000007": {
+     "damageType": 3,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2000
+     },
+     "damageTypeHash": 1847026933
+    },
+    "6917529800000000008": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000011": {
+     "damageType": 1,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 5,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2003
+     },
+     "damageTypeHash": 3373582085
+    },
+    "6917529800000000012": {
+     "damageType": 3,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2010
+     },
+     "damageTypeHash": 1847026933
+    },
+    "6917529800000000013": {
+     "damageType": 4,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 4,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2001
+     },
+     "damageTypeHash": 3454344768
+    },
+    "6917529800000000014": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2006
+     }
+    },
+    "6917529800000000015": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2010
+     }
+    },
+    "6917529800000000016": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2010
+     }
+    },
+    "6917529800000000017": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2010
+     }
+    },
+    "6917529800000000018": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2010
+     }
+    },
+    "6917529800000000019": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000020": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1501155019,
+      "value": 160
+     }
+    },
+    "6917529800000000021": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000022": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 392767087,
+      "value": 10
+     }
+    },
+    "6917529800000000023": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000031": {
+     "damageType": 2,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 2007
+     },
+     "damageTypeHash": 2303181850
+    },
+    "6917529800000000032": {
+     "damageType": 2,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 1995
+     },
+     "damageTypeHash": 2303181850
+    },
+    "6917529800000000033": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 3897883278,
+      "value": 2004
+     }
+    },
+    "6917529800000000034": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000035": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000036": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000037": {
+     "damageType": 2,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 1980
+     },
+     "damageTypeHash": 2303181850
+    },
+    "6917529800000000041": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000051": {
+     "damageType": 0,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0
+    },
+    "6917529800000000052": {
+     "damageType": 1,
+     "itemLevel": 0,
+     "quality": 0,
+     "isEquipped": false,
+     "canEquip": true,
+     "equipRequiredLevel": 0,
+     "unlockHashesRequiredToEquip": [],
+     "cannotEquipReason": 0,
+     "gearTier": 0,
+     "primaryStat": {
+      "statHash": 1480404414,
+      "value": 1970
+     },
+     "damageTypeHash": 3373582085
+    }
+   },
+   "privacy": 3
+  },
+  "objectives": {
+   "data": {
+    "6917529800000000041": {
+     "objectives": [
+      {
+       "objectiveHash": 2338097468,
+       "progress": 0,
+       "completionValue": 200,
+       "complete": false,
+       "visible": true
+      }
+     ]
+    }
+   },
+   "privacy": 3
+  }
+ },
+ "characterUninstancedItemComponents": {
+  "2305843009300000001": {
+   "objectives": {
+    "data": {
+     "110539500": {
+      "objectives": [
+       {
+        "objectiveHash": 3795494577,
+        "progress": 1,
+        "completionValue": 1,
+        "complete": true,
+        "visible": true
+       },
+       {
+        "objectiveHash": 3795494576,
+        "progress": 1,
+        "completionValue": 1,
+        "complete": true,
+        "visible": true
+       },
+       {
+        "objectiveHash": 3795494579,
+        "progress": 1,
+        "completionValue": 1,
+        "complete": true,
+        "visible": true
+       },
+       {
+        "objectiveHash": 3795494578,
+        "progress": 1,
+        "completionValue": 1,
+        "complete": true,
+        "visible": true
+       },
+       {
+        "objectiveHash": 3795494581,
+        "progress": 0,
+        "completionValue": 1,
+        "complete": false,
+        "visible": true
+       },
+       {
+        "objectiveHash": 3795494580,
+        "progress": 0,
+        "completionValue": 1,
+        "complete": false,
+        "visible": true
+       }
+      ]
+     }
+    },
+    "privacy": 3
+   }
+  },
+  "2305843009300000002": {
+   "objectives": {
+    "data": {},
+    "privacy": 3
+   }
+  }
+ },
+ "profileRecords": {
+  "data": {
+   "score": 18250,
+   "activeScore": 18250,
+   "legacyScore": 42100,
+   "lifetimeScore": 60350,
+   "records": {
+    "2790931445": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 3096373054,
+       "progress": 250,
+       "completionValue": 500,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3096373055,
+       "progress": 125,
+       "completionValue": 250,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3096373052,
+       "progress": 50,
+       "completionValue": 100,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2031838581": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 3752271806,
+       "progress": 0,
+       "completionValue": 25,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271807,
+       "progress": 0,
+       "completionValue": 5,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271804,
+       "progress": 0,
+       "completionValue": 25,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271805,
+       "progress": 0,
+       "completionValue": 3,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271802,
+       "progress": 0,
+       "completionValue": 25,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271803,
+       "progress": 0,
+       "completionValue": 10,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271800,
+       "progress": 0,
+       "completionValue": 5,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271801,
+       "progress": 0,
+       "completionValue": 3,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271798,
+       "progress": 0,
+       "completionValue": 5,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 3752271799,
+       "progress": 0,
+       "completionValue": 5,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2088326955": {
+     "state": 0,
+     "objectives": [
+      {
+       "objectiveHash": 491596528,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "742010874": {
+     "state": 2,
+     "objectives": [
+      {
+       "objectiveHash": 4100844387,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "857358007": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 1337443204,
+       "progress": 3,
+       "completionValue": 3,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3686188394": {
+     "state": 6,
+     "intervalsRedeemedCount": 1,
+     "intervalObjectives": [
+      {
+       "objectiveHash": 4120835731,
+       "progress": 3000,
+       "completionValue": 1000,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 4120835730,
+       "progress": 3000,
+       "completionValue": 5000,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 4120835729,
+       "progress": 3000,
+       "completionValue": 10000,
+       "complete": false,
+       "visible": true
+      },
+      {
+       "objectiveHash": 4120835728,
+       "progress": 3000,
+       "completionValue": 20000,
+       "complete": false,
+       "visible": true
+      }
+     ]
+    },
+    "3241995275": {
+     "state": 71,
+     "intervalsRedeemedCount": 4,
+     "intervalObjectives": [
+      {
+       "objectiveHash": 2678711821,
+       "progress": 100000,
+       "completionValue": 100000,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2678711820,
+       "progress": 100000,
+       "completionValue": 100000,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2678711823,
+       "progress": 100000,
+       "completionValue": 100000,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2678711822,
+       "progress": 100000,
+       "completionValue": 100000,
+       "complete": true,
+       "visible": true
+      }
+     ]
+    },
+    "1056716977": {
+     "state": 6,
+     "intervalsRedeemedCount": 1,
+     "intervalObjectives": [
+      {
+       "objectiveHash": 110870178,
+       "progress": 3000,
+       "completionValue": 250,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 110870179,
+       "progress": 3000,
+       "completionValue": 1000,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 110870176,
+       "progress": 3000,
+       "completionValue": 5000,
+       "complete": false,
+       "visible": true
+      }
+     ]
+    },
+    "969826320": {
+     "state": 12,
+     "objectives": [
+      {
+       "objectiveHash": 2986143805,
+       "progress": 0,
+       "completionValue": 1,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2010041484": {
+     "state": 20,
+     "objectives": [
+      {
+       "objectiveHash": 3373370321,
+       "progress": 0,
+       "completionValue": 1,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3002642730": {
+     "state": 7,
+     "objectives": [],
+     "intervalsRedeemedCount": 0
+    },
+    "1618576679": {
+     "state": 0,
+     "objectives": [
+      {
+       "objectiveHash": 1192806779,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3751004057": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 2776362298,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "4234448353": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 2527058514,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2527058515,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2527058512,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1904303292": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 1054928577,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 1054928576,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 1054928579,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2829170247": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 2589693972,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2589693973,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2589693974,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2589693975,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2589693968,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2589693969,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2589693970,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1287928419": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 716040600,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 716040601,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 716040602,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 716040603,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 716040604,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 716040605,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 716040606,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1287928420": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 2400098905,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2400098904,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2400098907,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2400098906,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2400098909,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2400098908,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      },
+      {
+       "objectiveHash": 2400098911,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1682552548": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 2272084953,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1316855926": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 1348383399,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1801648027": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 351270880,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3559052610": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 4131103771,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2044897173": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 3507293150,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3915960278": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 2505205895,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3800818323": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 3958740744,
+       "progress": 11,
+       "completionValue": 11,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1081376704": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 1346115821,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2563595194": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 1122409763,
+       "progress": 1,
+       "completionValue": 1,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1118340699": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 4171954336,
+       "progress": 75,
+       "completionValue": 150,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "65736660": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 1233217673,
+       "progress": 0,
+       "completionValue": 15,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2857791135": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 1935386300,
+       "progress": 0,
+       "completionValue": 10,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3745805545": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 2818112586,
+       "progress": 0,
+       "completionValue": 300,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3066731810": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 1126007931,
+       "progress": 0,
+       "completionValue": 300,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1405824101": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 601176302,
+       "progress": 0,
+       "completionValue": 10,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "906465733": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 1492803406,
+       "progress": 0,
+       "completionValue": 30,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3444540518": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 2960224727,
+       "progress": 0,
+       "completionValue": 80,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "3674703185": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 3463344450,
+       "progress": 0,
+       "completionValue": 200,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1348174393": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 1188849754,
+       "progress": 0,
+       "completionValue": 300,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "2126152885": {
+     "state": 4,
+     "objectives": [
+      {
+       "objectiveHash": 1558932478,
+       "progress": 4,
+       "completionValue": 8,
+       "complete": false,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    },
+    "1384029371": {
+     "state": 67,
+     "objectives": [
+      {
+       "objectiveHash": 1299971712,
+       "progress": 16,
+       "completionValue": 16,
+       "complete": true,
+       "visible": true
+      }
+     ],
+     "intervalsRedeemedCount": 0
+    }
+   },
+   "recordCategoriesRootNodeHash": 1866538467,
+   "recordSealsRootNodeHash": 616318467
+  },
+  "privacy": 3
+ },
+ "characterRecords": {
+  "data": {
+   "2305843009300000001": {
+    "featuredRecordHashes": [],
+    "records": {
+     "2637144481": {
+      "state": 4,
+      "objectives": [
+       {
+        "objectiveHash": 2496403730,
+        "progress": 4,
+        "completionValue": 8,
+        "complete": false,
+        "visible": true
+       }
+      ],
+      "intervalsRedeemedCount": 0
+     }
+    }
+   },
+   "2305843009300000002": {
+    "featuredRecordHashes": [],
+    "records": {
+     "2637144481": {
+      "state": 67,
+      "objectives": [
+       {
+        "objectiveHash": 2496403730,
+        "progress": 8,
+        "completionValue": 8,
+        "complete": true,
+        "visible": true
+       }
+      ],
+      "intervalsRedeemedCount": 0
+     }
+    }
+   }
+  },
+  "privacy": 3
+ }
+}
