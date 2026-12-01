@@ -195,6 +195,7 @@ Run `vaultpilot-doctor` first — it pinpoints most problems. Common ones:
 | Sign-in fails with *AuthorizationCodeInvalid* | The pasted address was already used or is more than a few minutes old. Start `vaultpilot-authorize` again. |
 | Sign-in fails with *State mismatch* | The pasted address came from a different attempt. Use the address from the tab opened by the current run. |
 | The approval page lands on "This site can't be reached" | Expected. Copy that page's address and paste it. |
+| `OriginHeaderDoesNotMatchKey` | The app's **Origin Header** field is restricting requests. Clear it (or set it to `*`) on the app page and save. |
 | *Bungie did not return the ProfileInventories (102) component* | The app lacks the read scope. Tick it on the app page, save, and run `vaultpilot-authorize` again. |
 | `transfer_item` / `equip_item` fail with a scope error | Tick **Move or equip Destiny gear and other items** on the app page, save, re-authorize. |
 | *Gear can only be changed from orbit…* | Destiny only allows equipping from orbit, a social space, or offline. |

@@ -75,6 +75,11 @@ def test_scope_error_tells_the_user_which_permission_to_enable():
     assert "Move or equip Destiny gear" in (exc.hint or "")
 
 
+def test_origin_header_rejection_points_at_the_app_setting():
+    exc = error_from_payload({"ErrorStatus": "OriginHeaderDoesNotMatchKey"})
+    assert isinstance(exc, ConfigError) and "Origin Header" in (exc.hint or "")
+
+
 def test_maintenance_has_a_plain_message():
     exc = error_from_payload({"ErrorStatus": "SystemDisabled", "Message": "..."})
     assert "maintenance" in str(exc)

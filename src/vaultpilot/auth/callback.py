@@ -30,6 +30,13 @@ def parse_callback(path_or_url: str, expected_state: str) -> str:
     """
     query = parse_qs(urlparse(path_or_url).query)
 
+    if not any(key in query for key in ("code", "state", "error")):
+        raise AuthError(
+            "That is not the address Bungie redirected to.",
+            hint="Copy the whole address from the browser's address bar after approving. It "
+            "starts with your app's Redirect URL and contains code=... and state=...",
+        )
+
     if "error" in query:
         raise AuthError(f"Authorization failed: {query['error'][0]}")
 

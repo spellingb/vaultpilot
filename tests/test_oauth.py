@@ -372,7 +372,10 @@ def test_parse_callback_bungie_error():
 
 
 def test_parse_callback_rejects_text_that_is_not_a_redirect():
-    with pytest.raises(AuthError):
-        parse_callback("I approved it!", expected_state="S")
+    for pasted in ("I approved it!", "abc123", "https://localhost:7777/callback"):
+        with pytest.raises(AuthError) as err:
+            parse_callback(pasted, expected_state="S")
+        assert "not the address Bungie redirected to" in str(err.value)
+        assert "code=" in (err.value.hint or "")
     with pytest.raises(AuthError):
         parse_callback("https://localhost:7777/callback?state=S", expected_state="S")

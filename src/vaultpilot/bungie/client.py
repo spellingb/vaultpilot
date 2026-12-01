@@ -103,6 +103,13 @@ def error_from_payload(payload: Mapping[str, Any], http_status: int = 0) -> Vaul
     message = str(payload.get("Message") or "").strip()
     text = f"Bungie API error {status}" + (f": {message}" if message else "")
 
+    if status == "OriginHeaderDoesNotMatchKey":
+        return ConfigError(
+            text,
+            hint="The Bungie app's 'Origin Header' setting is rejecting this request. On "
+            "https://www.bungie.net/en/Application clear that field (or set it to *) and save.",
+            bungie_status=status,
+        )
     if status in _API_KEY_STATUSES:
         return ConfigError(
             text,
