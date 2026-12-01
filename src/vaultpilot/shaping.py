@@ -353,9 +353,9 @@ def shape_currencies(profile: dict[str, Any], defs: Definitions) -> list[Currenc
 # --- quests & bounties ------------------------------------------------------
 
 
-def shape_quests(profile: dict[str, Any], defs: Definitions,
-                 now: datetime | None = None) -> list[Quest]:
-    now = now or datetime.now(UTC)
+def shape_quests(profile: dict[str, Any], defs: Definitions, now: datetime) -> list[Quest]:
+    """``now`` decides whether an unfinished bounty has expired. It is an argument, not read
+    from the system clock here, so the same profile always shapes to the same result."""
     inventories = component(profile, "characterInventories")
     instanced = ((profile.get("itemComponents") or {}).get("objectives") or {}).get("data") or {}
     uninstanced = profile.get("characterUninstancedItemComponents") or {}

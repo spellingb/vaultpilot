@@ -7,10 +7,15 @@ manifest lookups. The profile fixture uses real item/record/milestone hashes.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import httpx
 import pytest
 
-from conftest import MEMBERSHIP_ID, TITAN, WARLOCK, FakeBungie, inst, platform_error
+from conftest import MEMBERSHIP_ID, TITAN, WARLOCK, Clock, FakeBungie, inst, platform_error
+from vaultpilot.bungie.client import BungieClient
+from vaultpilot.bungie.manifest import Manifest
+from vaultpilot.bungie.profile import ProfileApi
 from vaultpilot.envelope import (
     AuthError,
     ConfigError,
@@ -18,6 +23,7 @@ from vaultpilot.envelope import (
     NotFoundError,
     UpstreamError,
 )
+from vaultpilot.services.live_profile import LiveProfileService
 from vaultpilot.tools import registry as r
 from vaultpilot.tools.registry import ToolContext
 
@@ -244,6 +250,32 @@ def test_quests_progress_comes_from_instanced_and_uninstanced_objectives(live_ct
     assert bounty["status"] == "not_started" and bounty["id"] == inst(41)
     assert bounty["expires_at"] == "2026-12-01T17:00:00Z"
     assert data["by_status"] == {"in_progress": 1, "not_started": 1}
+
+
+def test_a_bounty_expires_by_the_services_clock(client: BungieClient, manifest: Manifest):
+    """Expiry is judged against the injected clock, so the result does not depend on the
+    day the tests run (the fixture bounty's expirationDate is a fixed moment)."""
+    expiry = datetime(2026, 12, 1, 17, 0, tzinfo=UTC)
+
+    def statuses_at(moment: datetime) -> dict[str, str]:
+        service = LiveProfileService(client, ProfileApi(client), manifest, now=lambda: moment)
+        return {quest.name: quest.status for quest in service.get_quests()}
+
+    assert statuses_at(expiry - timedelta(seconds=1))["Irradiant Contender"] == "not_started"
+    after = statuses_at(expiry)
+    assert after["Irradiant Contender"] == "expired"
+    assert after["O Deepsight Mine"] == "in_progress"  # no expirationDate: never expires
+    assert statuses_at(expiry + timedelta(days=3650)) == after
+
+
+def test_expired_bounties_are_counted_and_can_be_filtered(live_ctx: ToolContext,
+                                                          clock: Clock):
+    clock.now = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
+    data = r.get_quests(live_ctx)["data"]
+    assert data["by_status"] == {"in_progress": 1, "expired": 1}
+    expired = r.get_quests(live_ctx, status="expired")["data"]
+    assert names(expired["items"]) == ["Irradiant Contender"]
+    assert r.get_quests(live_ctx, status="not_started")["data"]["total"] == 0
 
 
 def test_quests_filters_and_validation(live_ctx: ToolContext):

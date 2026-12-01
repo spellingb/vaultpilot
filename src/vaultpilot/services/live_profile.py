@@ -11,6 +11,8 @@ what the item's state was and is now.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from .. import shaping
@@ -33,11 +35,17 @@ from .item_moves import plan_equip, plan_transfer
 logger = logging.getLogger("vaultpilot.profile")
 
 
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 class LiveProfileService:
-    def __init__(self, client: BungieClient, api: bp.ProfileApi, manifest: Manifest) -> None:
+    def __init__(self, client: BungieClient, api: bp.ProfileApi, manifest: Manifest,
+                 now: Callable[[], datetime] = utc_now) -> None:
         self._client = client
         self._api = api
         self._manifest = manifest
+        self._now = now  # injectable: whether a bounty has expired depends on the time
 
     def _defs(self) -> Manifest:
         self._manifest.ensure_ready()
@@ -65,7 +73,8 @@ class LiveProfileService:
 
     def get_quests(self) -> list[Quest]:
         defs = self._defs()
-        return shaping.shape_quests(self._api.get_profile(bp.QUEST_COMPONENTS), defs)
+        raw = self._api.get_profile(bp.QUEST_COMPONENTS)
+        return shaping.shape_quests(raw, defs, self._now())
 
     def get_milestones(self) -> list[Milestone]:
         defs = self._defs()

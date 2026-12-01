@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
-from conftest import ACCESS_TOKEN, NOW, FakeBungie
+from conftest import ACCESS_TOKEN, FakeBungie
 from vaultpilot.auth.token_store import FileTokenStore, StoredToken
 from vaultpilot.config import Settings
 from vaultpilot.runtime import build_context, configure_logging
@@ -21,10 +21,12 @@ def test_mock_mode_builds_a_self_contained_context(settings: Settings):
 
 def test_live_wiring_end_to_end(settings: Settings, bungie: FakeBungie):
     """Tokens and definitions are found under VAULTPILOT_HOME, and a tool call works."""
+    # build_context wires the real system clock, so the stored sign-in is dated from it.
+    issued = datetime.now(UTC)
     FileTokenStore(settings.token_path).save(StoredToken(
         access_token=ACCESS_TOKEN, refresh_token="R",
-        access_expires_at=NOW + timedelta(days=3650),
-        refresh_expires_at=NOW + timedelta(days=3650)))
+        access_expires_at=issued + timedelta(hours=1),
+        refresh_expires_at=issued + timedelta(days=90)))
     ctx = build_context(settings, http=bungie.client())
     assert ctx.source == "live" and ctx.settings is settings
 

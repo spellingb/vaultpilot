@@ -243,6 +243,21 @@ class FakeBungie:
         return platform_ok(0)
 
 
+class Clock:
+    """What time the profile service believes it is: ``NOW`` unless a test moves it."""
+
+    def __init__(self) -> None:
+        self.now = NOW
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+@pytest.fixture
+def clock() -> Clock:
+    return Clock()
+
+
 @pytest.fixture
 def bungie() -> FakeBungie:
     return FakeBungie()
@@ -289,10 +304,14 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
 
 @pytest.fixture
 def live_ctx(client: BungieClient, manifest: Manifest, oauth: OAuthManager,
-             settings: Settings) -> ToolContext:
-    """The full live stack, wired exactly like ``runtime.build_context`` but offline."""
+             settings: Settings, clock: Clock) -> ToolContext:
+    """The full live stack, wired exactly like ``runtime.build_context`` but offline.
+
+    Every clock is pinned to ``NOW``, the moment the fixture account was "captured", so
+    nothing here depends on the day the tests run.
+    """
     api = ProfileApi(client)
-    profile = LiveProfileService(client, api, manifest)
+    profile = LiveProfileService(client, api, manifest, now=clock)
     auth = LiveAuthService(settings, oauth, whoami=profile.whoami, on_change=api.forget)
     return ToolContext(
         auth_service=auth,
